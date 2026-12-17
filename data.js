@@ -61,6 +61,7 @@ window.SITE_DATA = {
       badge: "Edge AI · 2026",
       categories: ["edge-ai", "iot"],
       cover: "assets/media/juancarlo/01_juancarlo_frente.jpg",
+      coverPos: "center 52%",
       shortDesc:
         "Asistente de voz autónomo sobre ESP32-S3 con firmware dual-core en C (ESP-IDF/FreeRTOS), wake word local (ESP-SR), streaming bidireccional por WebSockets TLS con Gemini Live API y gabinete 3D con cámara acústica.",
       highlights: [
@@ -121,33 +122,80 @@ window.SITE_DATA = {
       client: "Proyectos Personales · Competencia",
       badge: "Robótica · C/C++",
       categories: ["robotica"],
-      cover: null,
-      placeholderIcon: "ROBOTS",
-      placeholderSub: "Velocista · Mini Sumo · Control en Tiempo Real",
+      cover: "assets/media/robotica/01_velocista_estudio.jpg",
+      coverPos: "center 52%",
       shortDesc:
-        "Desarrollo electromecánico, electrónica de potencia y firmware de control en tiempo real en C/C++ para robots autónomos de competencia en categorías Velocista (seguidor de línea) y Mini Sumo.",
+        "Desarrollo integral de robots autónomos de competencia: seguidor de línea Velocista con PCB estructural a medida e IMU, y robot Mini Sumo con chasis 3D, lastre calibrado y control en tiempo real en C/C++.",
       highlights: [
-        "Robot Velocista: diseño de chasis liviano en Fusion 360 (impresión 3D), arreglo de sensores infrarrojos de lectura rápida, etapa de potencia para motores DC y lazo de control de trayectoria en C/C++.",
-        "Robot Mini Sumo autónomo: integración de sensores de oponente y detección de borde de tatami, etapa de tracción y máquina de estados en tiempo real respetando restricciones estrictas de peso y dimensiones.",
-        "Base práctica para los recursos abiertos (pistas, código y diseños 3D) disponibles en la pestaña de Recursos de Robótica."
+        "Robot Velocista: diseño de PCB estructural propia que integra barra frontal curva de sensores IR con multiplexor analógico, unidad inercial (IMU MPU6050), driver puente H (TB6612FNG), regulación DC-DC, soportes impresos en 3D y neumáticos de alta adherencia.",
+        "Robot Mini Sumo autónomo: evolución de chasis en Fusion 360 (v1 a v2) con pala frontal, sensores frontales/laterales de oponente y línea, placas de lastre calibradas y máquina de estados en C/C++ bajo restricciones reglamentarias de peso y tamaño.",
+        "Diseño y construcción de pista modular reglamentaria en 8 con puente central cortada por láser en MDF de 5,5 mm (disponible para descarga abierta en Recursos de Robótica)."
       ],
       specs: [
-        { label: "Categorías", value: "Seguidor de Línea Velocista · Mini Sumo Autónomo" },
-        { label: "Firmware", value: "C / C++ embebido · Control en tiempo real" },
-        { label: "Sensores", value: "Arreglos IR · Sensores de distancia / línea" },
-        { label: "Mecánica", value: "Chasis y soportes en Fusion 360 (Impresión 3D)" }
+        { label: "Categorías", value: "Velocista (Seguidor de Línea) · Mini Sumo Autónomo" },
+        { label: "Firmware", value: "C / C++ embebido · Control PID y Máquina de Estados" },
+        { label: "Sensores & Potencia", value: "Barra IR + Mux · IMU MPU6050 · Sensores Oponente · TB6612FNG" },
+        { label: "Estructura", value: "PCB estructural custom + Chasis 3D (Fusion 360)" }
       ],
-      tags: ["C / C++", "Control PID", "Sensores IR", "Electrónica de Potencia", "Fusion 360", "Impresión 3D"],
-      images: [],
+      tags: ["C / C++", "PCB Estructural", "Control PID", "IMU MPU6050", "Sensores IR", "Fusion 360", "Impresión 3D"],
+      images: [
+        { src: "assets/media/robotica/01_velocista_estudio.jpg", caption: "Robot Velocista: PCB estructural diseñada a medida con barra curva de sensores IR, multiplexor, IMU MPU6050, driver TB6612FNG y neumáticos de alta tracción." },
+        { src: "assets/media/robotica/02_velocista_en_pista.jpg", caption: "Robot Velocista sobre pista reglamentaria durante pruebas de calibración y lazo de control." },
+        { src: "assets/media/robotica/03_minisumo_frente.jpg", caption: "Robot Mini Sumo autónomo (v2): chasis impreso en 3D con pala frontal, 3 sensores frontales y electrónica compacta." },
+        { src: "assets/media/robotica/04_minisumo_lastre_detalle.jpg", caption: "Detalle constructivo del Mini Sumo: placas de lastre calibradas sobre el eje, etapa de potencia con disipador y ruedas de silicona." },
+        { src: "assets/media/robotica/05_minisumo_v1_azul.jpg", caption: "Primera versión (v1) del Mini Sumo con chasis azul impreso en 3D." },
+        { src: "assets/media/robotica/06_pista_velocista_mdf.jpg", caption: "Pista modular reglamentaria en 8 con puente central cortada en MDF de 5,5 mm." }
+      ],
       videos: []
     }
   ],
 
   /* ==========================================================================
    * RECURSOS DE ROBÓTICA (Programas, Pistas, Diseños 3D / PCB)
-   * Cuando subas un archivo a web/assets/recursos/, cambiá `url` y `status: "ready"`.
    * ========================================================================== */
   roboticsResources: [
+    {
+      id: "res-pista-velocista-lnr",
+      category: "pistas",
+      categoryLabel: "Pistas · Corte Láser",
+      title: "Pista Modular en 8 con Puente para Velocistas (LNR)",
+      format: "16 DXF · MDF 5,5 mm · Escala 1:1",
+      image: "assets/media/robotica/06_pista_velocista_mdf.jpg",
+      description:
+        "Circuito modular reglamentario (2,64 × 2,64 m, ancho 40 cm, puente con rampas de 13° y encastres fuera de la trayectoria IR). Incluye rack vertical reforzado de guardado, ménsula de pared para colgar el puente y guía completa de armado y pintura.",
+      status: "ready",
+      downloadLabel: "Descargar DXF + Guía (.zip)",
+      url: "assets/recursos/pista_velocista_lnr_mdf_dxf.zip",
+      guideHtml: `
+        <div class="modal-section-title">Características reglamentarias (LNR Carreras)</div>
+        <ul class="exp-list" style="margin-bottom:14px;">
+          <li><strong>Medidas:</strong> Ancho de pista 400 mm, radio de curva 350 mm al centro, 2 líneas guía de 20 mm separadas 180 mm + marcas de curva grabadas a láser.</li>
+          <li><strong>Puente central:</strong> 110 mm de luz libre real y rampas suaves de 13° (máx. reglamentario 20°).</li>
+          <li><strong>100% modular:</strong> Encastre hermafrodita a ±155 mm (fuera de las líneas para no afectar los sensores IR). Permite armar circuito en 8 (2,64 × 2,64 m), óvalos, circuitos en S o rectas de ajuste PID.</li>
+          <li><strong>Guardado compacto:</strong> Incluye planos DXF de rack vertical con varillas M6 (41 × 21 × 27 cm) y ménsula única de pared para colgar el puente armado.</li>
+        </ul>
+        <div class="modal-section-title">Resumen de materiales y pintura</div>
+        <ul class="exp-list">
+          <li><strong>Corte láser:</strong> ~15 planchas de MDF de 5,5 mm (59 × 89 cm). Capa Negra = Corte pasante; Capa Roja = Grabado suave de guías.</li>
+          <li><strong>Ferretería:</strong> Cola vinílica, 4 varillas roscadas M6 × 430 mm con tuercas/arandelas (rack) y 4 tirafondos con tarugos del 8 (ménsula).</li>
+          <li><strong>Pintura sin sangrado:</strong> 2 manos de fondo blanco mate, enmascarado de guías con cinta aisladora de 19 mm, sellado fino en blanco sobre bordes de cinta y 2 manos de negro mate antirreflejo (pintura pizarrón). El ZIP incluye el tutorial paso a paso completo (<code>GUIA_ARMADO_Y_MATERIALES.md</code>).</li>
+        </ul>
+      `
+    },
+    {
+      id: "res-pista-laberinto-ort",
+      category: "pistas",
+      categoryLabel: "Pistas · Corte Láser",
+      title: "Pista Modular de Laberinto en MDF",
+      format: "DXF + SolidWorks (.SLDDRW)",
+      image: "assets/media/robotica/07_laberinto_blueprint.svg",
+      description:
+        "Planos completos listos para corte láser en MDF de pista de competencia categoría Laberinto: incluye archivos vectoriales DXF (Base, Paredes y Tapas) y dibujos originales en SolidWorks.",
+      credit: "Créditos: Diseñada por un ex alumno del Club de Robótica de ORT Argentina (CDR).",
+      status: "ready",
+      downloadLabel: "Descargar DXF + SolidWorks (.zip)",
+      url: "assets/recursos/pista_laberinto_mdf_ort.zip"
+    },
     {
       id: "res-pid-velocista",
       category: "programas",
@@ -182,17 +230,6 @@ window.SITE_DATA = {
       url: ""
     },
     {
-      id: "res-pista-velocista",
-      category: "pistas",
-      categoryLabel: "Pistas",
-      title: "Pistas de Velocista listas para imprimir (Lona / A4)",
-      format: "PDF / DXF · Escala 1:1",
-      description:
-        "Circuitos con rectas rápidas, curvas cerradas y chicanas para entrenar y ajustar constantes Kp, Ki y Kd del seguidor de línea.",
-      status: "soon",
-      url: ""
-    },
-    {
       id: "res-tatami-minisumo",
       category: "pistas",
       categoryLabel: "Pistas",
@@ -207,10 +244,10 @@ window.SITE_DATA = {
       id: "res-chasis-3d",
       category: "disenos",
       categoryLabel: "Diseños 3D & PCB",
-      title: "Chasis y Soportes 3D — Velocista y Mini Sumo",
-      format: "STL / STEP · Fusion 360",
+      title: "Chasis 3D y PCB Estructural — Velocista y Mini Sumo",
+      format: "STL / STEP / KiCad",
       description:
-        "Piezas listas para impresión 3D (PLA/PETG): chasis, soportes de micromotores N20, porta-sensores IR y palas frontales.",
+        "Piezas listas para impresión 3D y diseño electrónico de soporte para micromotores, porta-sensores y palas frontales.",
       status: "soon",
       url: ""
     }

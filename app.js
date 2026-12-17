@@ -60,8 +60,9 @@
         if (p.images.length) mediaCount.push(`${p.images.length} foto${p.images.length > 1 ? "s" : ""}`);
         if (p.videos.length) mediaCount.push(`${p.videos.length} video${p.videos.length > 1 ? "s" : ""}`);
 
+        const posStyle = p.coverPos ? ` style="object-position: ${p.coverPos};"` : "";
         const thumbHtml = p.cover
-          ? `<img src="${p.cover}" alt="${p.title}" loading="lazy" />`
+          ? `<img src="${p.cover}" alt="${p.title}" loading="lazy"${posStyle} />`
           : `<div class="project-placeholder">
                <div class="placeholder-code">${p.placeholderIcon || "PROYECTO"}</div>
                <div class="placeholder-sub">${p.placeholderSub || ""}</div>
@@ -246,24 +247,56 @@
 
     resourcesGrid.innerHTML = items
       .map((r) => {
-        const actionHtml =
-          r.status === "ready" && r.url
-            ? `<a class="btn btn-primary btn-sm" href="${r.url}" target="_blank" rel="noopener">Descargar / Ver recurso →</a>`
-            : `<span class="res-status-soon">Próximamente</span>`;
+        const isReady = r.status === "ready" && r.url;
+        const thumbHtml = r.image
+          ? `<div class="res-thumb"><img src="${r.image}" alt="${r.title}" loading="lazy" /></div>`
+          : "";
+        const creditHtml = r.credit ? `<div class="res-credit">${r.credit}</div>` : "";
+        const guideBtnHtml = r.guideHtml
+          ? `<button class="btn btn-ghost btn-sm" data-res-guide="${r.id}">Ver guía de armado</button>`
+          : "";
+
+        const actionHtml = isReady
+          ? `<div class="res-actions">
+               <a class="btn btn-primary btn-sm" href="${r.url}" download>${r.downloadLabel || "Descargar recurso"} ↓</a>
+               ${guideBtnHtml}
+             </div>`
+          : `<div class="res-actions"><span class="res-status-soon">Próximamente</span></div>`;
 
         return `
-          <article class="resource-card">
-            <div class="res-meta">
-              <span class="res-cat">${r.categoryLabel}</span>
-              <span class="res-fmt">${r.format}</span>
+          <article class="resource-card ${isReady ? "is-ready" : ""}">
+            ${thumbHtml}
+            <div class="res-body">
+              <div class="res-meta">
+                <span class="res-cat">${r.categoryLabel}</span>
+                <span class="res-fmt">${r.format}</span>
+              </div>
+              <h3 class="res-title">${r.title}</h3>
+              <p class="res-desc">${r.description}</p>
+              ${creditHtml}
+              ${actionHtml}
             </div>
-            <h3 class="res-title">${r.title}</h3>
-            <p class="res-desc">${r.description}</p>
-            <div style="margin-top:4px;">${actionHtml}</div>
           </article>
         `;
       })
       .join("");
+
+    resourcesGrid.querySelectorAll("[data-res-guide]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const res = data.roboticsResources.find((item) => item.id === btn.dataset.resGuide);
+        if (!res) return;
+        modalTitle.textContent = res.title;
+        modalBody.innerHTML = `
+          ${res.image ? `<div class="gallery-stage" style="margin-bottom:16px;"><img class="gallery-main-img" src="${res.image}" alt="${res.title}" /></div>` : ""}
+          ${res.guideHtml}
+          <div style="margin-top:18px;">
+            <a class="btn btn-primary" href="${res.url}" download>${res.downloadLabel || "Descargar paquete (.zip)"} ↓</a>
+          </div>
+        `;
+        modalBackdrop.classList.add("open");
+        document.body.style.overflow = "hidden";
+      });
+    });
   }
 
   document.querySelectorAll("[data-res-filter]").forEach((btn) => {
