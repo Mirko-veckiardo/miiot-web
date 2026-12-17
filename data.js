@@ -94,9 +94,8 @@ window.SITE_DATA = {
       client: "Proyecto Final de Ingeniería Electrónica — UTN FRBA",
       badge: "IoT & Cloud AWS",
       categories: ["iot"],
-      cover: null,
-      placeholderIcon: "MIIOT",
-      placeholderSub: "ESP32 · MQTT · AWS EC2 · KiCad PCB",
+      cover: "assets/media/miiot/01_central_frente.jpg",
+      coverPos: "center 50%",
       shortDesc:
         "Sistema IoT de datalogger y control alternado de compresores para cámaras frigoríficas farmacéuticas (Normativa ANMAT 2069-18), con PCBs custom en KiCad, MQTT, AWS EC2 y dashboard de series temporales.",
       highlights: [
@@ -113,7 +112,17 @@ window.SITE_DATA = {
         { label: "Web & Analítica", value: "Python · Flask · Pandas · Plotly · SQLAlchemy" }
       ],
       tags: ["C / C++", "ESP32", "MQTT", "AWS EC2", "SQL / MariaDB", "Python / Flask", "KiCad PCB", "RF nRF24L01+"],
-      images: [],
+      images: [
+        { src: "assets/media/miiot/01_central_frente.jpg", caption: "Unidad central MIIOT terminada: display OLED, LEDs de estado de sensores/keep-alive, pulsadores de control y salidas para compresores 1 y 2." },
+        { src: "assets/media/miiot/05_pruebas_sensores_corriente.jpg", caption: "Prueba funcional en vivo con OLED activo y ambos sensores de corriente AC no invasivos SCT-013 conectados a la carga." },
+        { src: "assets/media/miiot/04_pcbs_kicad_custom.jpg", caption: "PCBs diseñadas a medida en KiCad: placa principal con ESP32-WROOM-32 y placa del nodo sensor inalámbrico." },
+        { src: "assets/media/miiot/03_central_interior_bateria.jpg", caption: "Interior de la unidad central: PCB custom, expansión GPIO 74HC595, ranura MicroSD de respaldo y batería Li-Ion 18650." },
+        { src: "assets/media/miiot/02_central_3_4.jpg", caption: "Vista 3/4 de la central mostrando bornera de sensor de puerta (PTA) y conectores para sensores de corriente." },
+        { src: "assets/media/miiot/06_nodo_sensor_interior.jpg", caption: "Interior de un nodo sensor inalámbrico: ATmega328P, sensor digital de temperatura, módulo RF nRF24L01+ y DIP switch de ID." },
+        { src: "assets/media/miiot/07_nodo_sensor_3_4.jpg", caption: "Vista 3/4 del nodo sensor dentro de su gabinete impreso en 3D con alimentación USB-B." },
+        { src: "assets/media/miiot/08_nodos_gabinetes_3d.jpg", caption: "Gabinetes de nodos sensores impresos en 3D con rejillas de ventilación para medición térmica precisa." },
+        { src: "assets/media/miiot/09_nodo_tapa_deslizable.jpg", caption: "Detalle de cierre de gabinete con tapa deslizable y tornillo único de fijación para mantenimiento rápido." }
+      ],
       videos: []
     },
     {
