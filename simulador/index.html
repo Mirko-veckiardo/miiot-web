@@ -4,25 +4,38 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Simulador Velocista PID / QTR — Tutorial por Niveles · miiot.com.ar</title>
-<meta name="description" content="Simulador educativo interactivo de robot velocista con tutorial paso a paso por niveles para dominar Kp, Ki, Kd, sensores QTR y velocidad adaptativa." />
+<meta name="description" content="Simulador educativo interactivo de robot velocista con tutorial paso a paso por niveles para dominar Kp, Ki, Kd, sensores QTR, Pista LNR, Ghost y velocidad adaptativa." />
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
 <style>
-  :root { --bg:#0f172a; --panel:#1e293b; --txt:#e2e8f0; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+  :root { --bg:#0f172a; --panel:#1e293b; --txt:#e2e8f0; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --purple:#a78bfa; }
   * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--txt); display:grid; grid-template-columns:1fr minmax(330px, 410px); height:100vh; overflow:hidden; }
-  .stage { display:flex; flex-direction:column; padding:8px; gap:8px; min-width:0; min-height:0; overflow:hidden; }
-  .hud { display:flex; gap:8px 12px; font-size:12px; background:var(--panel); padding:7px 11px; border-radius:6px; flex-wrap:wrap; align-items:center; flex-shrink:0; border:1px solid #334155; }
+  body { margin:0; background:var(--bg); color:var(--txt); display:grid; grid-template-columns:1fr minmax(335px, 415px); height:100vh; overflow:hidden; }
+  .stage { display:flex; flex-direction:column; padding:8px; gap:7px; min-width:0; min-height:0; overflow:hidden; }
+  .hud { display:flex; gap:7px 10px; font-size:11.8px; background:var(--panel); padding:6px 10px; border-radius:6px; flex-wrap:wrap; align-items:center; flex-shrink:0; border:1px solid #334155; }
   .hud b { color:var(--acc); font-variant-numeric:tabular-nums; }
   .hud b.ok { color:var(--ok); }
   .hud b.warn { color:var(--warn); }
   .hud b.err { color:var(--err); }
-  .back-link { color:#06202a; background:var(--acc); text-decoration:none; font-weight:700; padding:3px 9px; border-radius:5px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px; }
+  .back-link { color:#06202a; background:var(--acc); text-decoration:none; font-weight:700; padding:3px 8px; border-radius:5px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px; }
   .back-link:hover { filter:brightness(1.08); }
-  .speed-group { margin-left:auto; display:inline-flex; gap:3px; align-items:center; }
+  .hud-tools { margin-left:auto; display:inline-flex; gap:4px; align-items:center; }
   .spd-btn { background:#0f172a; color:#94a3b8; border:1px solid #334155; border-radius:4px; padding:2px 6px; font-size:11px; font-weight:700; cursor:pointer; }
   .spd-btn.active { background:var(--acc); color:#06202a; border-color:var(--acc); }
-  #trackCanvas { flex:1; min-height:0; width:100%; height:auto; max-height:calc(100vh - 195px); aspect-ratio:16/9; object-fit:contain; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
-  #scopeCanvas { height:110px; width:100%; flex-shrink:0; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
+  .spd-btn.ghost-on { background:rgba(34,197,94,0.18); color:#86efac; border-color:rgba(34,197,94,0.55); }
+  .drift-pill { display:none; background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(245,158,11,0.6); border-radius:4px; padding:1px 6px; font-size:10.5px; font-weight:800; letter-spacing:.04em; }
+  .drift-pill.show { display:inline-block; }
+
+  #trackCanvas { flex:1; min-height:0; width:100%; height:auto; max-height:calc(100vh - 222px); aspect-ratio:16/9; object-fit:contain; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
+  #scopeCanvas { height:96px; width:100%; flex-shrink:0; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
+
+  /* DESGLOSE EN VIVO P / I / D */
+  .pid-live { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; background:var(--panel); border:1px solid #334155; border-radius:6px; padding:5px 9px; flex-shrink:0; font-size:11px; }
+  .pid-ch { display:flex; flex-direction:column; gap:3px; }
+  .pid-ch-head { display:flex; justify-content:space-between; font-variant-numeric:tabular-nums; font-weight:700; }
+  .pid-bar-wrap { position:relative; height:7px; background:#090d16; border-radius:999px; overflow:hidden; border:1px solid #334155; }
+  .pid-bar-mid { position:absolute; left:50%; top:0; bottom:0; width:1px; background:#64748b; }
+  .pid-bar-fill { position:absolute; top:0; bottom:0; width:0%; left:50%; border-radius:2px; transition:width 40ms linear, left 40ms linear; }
+
   .side { background:var(--panel); border-left:1px solid #334155; padding:10px 12px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; font-size:12px; }
   .tabs { display:flex; gap:4px; }
   .tab { flex:1; background:#0f172a; color:#94a3b8; border:1px solid #334155; border-radius:5px; padding:6px 4px; font-weight:700; cursor:pointer; font-size:11.5px; }
@@ -33,7 +46,7 @@
   .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
   label { display:flex; flex-direction:column; gap:2px; color:#94a3b8; font-size:11px; }
   input, select { background:#0f172a; color:var(--txt); border:1px solid #475569; border-radius:4px; padding:4px 6px; font-size:12px; width:100%; }
-  textarea { width:100%; height:138px; background:#090d16; color:#a5f3fc; border:1px solid #475569; border-radius:6px; padding:8px; font-family:ui-monospace,Consolas,monospace; font-size:11.5px; resize:vertical; }
+  textarea { width:100%; height:132px; background:#090d16; color:#a5f3fc; border:1px solid #475569; border-radius:6px; padding:8px; font-family:ui-monospace,Consolas,monospace; font-size:11.5px; resize:vertical; }
   .btns { display:flex; gap:5px; flex-wrap:wrap; }
   button.act { background:var(--acc); color:#06202a; border:0; border-radius:5px; padding:6px 10px; font-weight:700; cursor:pointer; font-size:11.5px; }
   button.sec { background:#334155; color:var(--txt); border:0; border-radius:5px; padding:6px 9px; font-weight:700; cursor:pointer; font-size:11.5px; }
@@ -45,9 +58,10 @@
   .mission-bar.passed { background:rgba(34,197,94,0.14); border-color:rgba(34,197,94,0.55); }
   .mission-head { display:flex; justify-content:space-between; align-items:center; font-weight:700; color:var(--acc); }
   .mission-bar.passed .mission-head { color:var(--ok); }
-  h3 { margin:3px 0 1px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:#cbd5e1; border-bottom:1px solid #334155; padding-bottom:2px; display:flex; justify-content:space-between; align-items:center; }
+  h3 { margin:3px 0 1px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:#cbd5e1; border-bottom:1px solid #334155; padding-bottom:2px; display:flex; justify-content:space-between; align-items:center; gap:6px; }
   .qtr-bars { display:flex; gap:3px; height:18px; align-items:flex-end; background:#0f172a; padding:3px; border-radius:4px; border:1px solid #334155; }
-  .qtr-bar { flex:1; background:#38bdf8; min-height:2px; border-radius:2px 2px 0 0; }
+  .qtr-bar { flex:1; background:#38bdf8; min-height:2px; border-radius:2px 2px 0 0; position:relative; }
+  .qtr-bar.dead { background:#475569 !important; height:100% !important; opacity:0.45; }
   .card { background:#0f172a; border:1px solid #334155; border-radius:6px; padding:8px 9px; display:flex; flex-direction:column; gap:5px; }
   .diag-item { display:grid; grid-template-columns:22px 1fr; gap:6px; align-items:start; padding:5px 0; border-bottom:1px solid #1e293b; }
   .diag-item:last-child { border-bottom:0; }
@@ -74,10 +88,11 @@
   .lvl-goal { font-size:11px; color:#bae6fd; background:#090d16; border:1px solid #1e3a5f; border-radius:4px; padding:5px 7px; }
   .lvl-tip { font-size:10.8px; color:#fde68a; }
   .kbd-hint { font-size:10.5px; color:#94a3b8; text-align:center; padding-top:2px; }
+  .mini-btn { padding:2px 6px !important; font-size:10px !important; }
 
   @media (max-width: 900px) {
     body { grid-template-columns:1fr; height:auto; overflow:auto; }
-    #trackCanvas { max-height:58vh; }
+    #trackCanvas { max-height:56vh; }
     .side { border-left:0; border-top:1px solid #334155; }
   }
 </style>
@@ -87,21 +102,41 @@
   <div class="hud">
     <a class="back-link" href="../#inicio">← miiot.com.ar</a>
     <span>Estado: <b id="st">LISTO</b></span>
+    <span id="driftPill" class="drift-pill">DERRAPE</span>
     <span>Vuelta: <b id="lapCur">0.00s</b></span>
     <span>Mejor: <b id="lapBest" class="ok">--</b></span>
+    <span>Δ Ghost: <b id="ghostDelta">--</b></span>
     <span>Vueltas: <b id="lapCount">0</b></span>
     <span>e(t): <b id="errVal">0.00</b></span>
     <span>Vbat: <b id="vbatVal">8.40V</b></span>
-    <span>PWM L/R: <b id="pwmVal">0 / 0</b></span>
     <span>Vel: <b id="spdVal">0.00 m/s</b></span>
-    <span class="speed-group" title="Velocidad de simulación">
-      <button class="spd-btn" data-spd="0.5">0.5×</button>
-      <button class="spd-btn active" data-spd="1">1×</button>
-      <button class="spd-btn" data-spd="2">2×</button>
+    <span class="hud-tools">
+      <button id="btnGhost" class="spd-btn ghost-on" title="Activar/Desactivar Ghost (tecla G)">👻 Ghost</button>
+      <button id="btnClearGhost" class="spd-btn" title="Borrar récord Ghost de esta pista">✕</button>
+      <button class="spd-btn" data-spd="0.5" title="Cámara lenta">0.5×</button>
+      <button class="spd-btn active" data-spd="1" title="Velocidad real">1×</button>
+      <button class="spd-btn" data-spd="2" title="Cámara rápida">2×</button>
+      <button id="btnFull" class="spd-btn" title="Pantalla completa">⛶</button>
     </span>
   </div>
   <canvas id="trackCanvas" width="960" height="540"></canvas>
-  <canvas id="scopeCanvas" width="960" height="110"></canvas>
+  <canvas id="scopeCanvas" width="960" height="96"></canvas>
+
+  <!-- DESGLOSE EN VIVO DE P / I / D -->
+  <div class="pid-live" title="Aporte instantáneo de cada término del PID a la acción diferencial u(t)">
+    <div class="pid-ch">
+      <div class="pid-ch-head"><span style="color:#38bdf8">P (Proporcional)</span><span id="valP" style="color:#38bdf8">0</span></div>
+      <div class="pid-bar-wrap"><div class="pid-bar-mid"></div><div id="barP" class="pid-bar-fill" style="background:#38bdf8"></div></div>
+    </div>
+    <div class="pid-ch">
+      <div class="pid-ch-head"><span style="color:#a78bfa">I (Integral)</span><span id="valI" style="color:#a78bfa">0</span></div>
+      <div class="pid-bar-wrap"><div class="pid-bar-mid"></div><div id="barI" class="pid-bar-fill" style="background:#a78bfa"></div></div>
+    </div>
+    <div class="pid-ch">
+      <div class="pid-ch-head"><span style="color:#f59e0b">D (Derivativo)</span><span id="valD" style="color:#f59e0b">0</span></div>
+      <div class="pid-bar-wrap"><div class="pid-bar-mid"></div><div id="barD" class="pid-bar-fill" style="background:#f59e0b"></div></div>
+    </div>
+  </div>
 </div>
 
 <div class="side">
@@ -133,7 +168,7 @@
       </div>
       <div class="prog-track"><div id="tutFill" class="prog-fill"></div></div>
       <div style="font-size:11px; color:#94a3b8;">
-        Cargá un nivel, ajustá los sliders o el código en la pestaña <b>Simulador</b> y tocá <b>▶ Iniciar</b> para superar el objetivo.
+        Cargá un nivel, ajustá sliders o código en <b>Simulador</b> y tocá <b>▶ Iniciar</b>. Mirá las barras <b>P / I / D</b> en vivo debajo del osciloscopio.
       </div>
     </div>
     <div id="levelsList" style="display:flex; flex-direction:column; gap:7px;"></div>
@@ -163,6 +198,7 @@
           <option value="oval">Óvalo técnico</option>
           <option value="chicane">Chicanas + horquilla</option>
           <option value="race">Circuito velocidad</option>
+          <option value="lnr">Pista LNR (cruce 90°)</option>
         </select>
       </label>
       <label>Sensores QTR
@@ -178,6 +214,26 @@
       <label>Dist. QTR (mm)<input id="qtrDist" type="number" value="85" min="20" max="200"></label>
     </div>
 
+    <h3>Fallas reales (Hardware y Pista)</h3>
+    <div class="grid3">
+      <label>Desbal. izq (%)<input id="motorBias" type="number" value="0" step="2" min="-25" max="25" title="Simula un motor más lento que el otro"></label>
+      <label>QTR quemado
+        <select id="deadSensor">
+          <option value="none" selected>Ninguno</option>
+          <option value="0">Extremo izq (#1)</option>
+          <option value="mid">Central</option>
+          <option value="last">Extremo der</option>
+        </select>
+      </label>
+      <label>Corte en pista
+        <select id="trackGap">
+          <option value="0" selected>Sin cortes</option>
+          <option value="35">Corte 35 mm</option>
+          <option value="65">Corte 65 mm</option>
+        </select>
+      </label>
+    </div>
+
     <h3>Motor, Chasis y Batería LiPo</h3>
     <div class="grid3">
       <label>RPM máx.<input id="rpmMax" type="number" value="1500" min="200" max="4000"></label>
@@ -190,9 +246,8 @@
       <label>Vbat nom.<input id="vbatNom" type="number" value="8.4" step="0.1" min="3.7" max="16.8"></label>
       <label>Caída / vuelta<input id="vbatDrop" type="number" value="0.12" step="0.02" min="0" max="1"></label>
     </div>
-    <div class="grid3">
+    <div class="grid2">
       <label>Grip (0.2-1)<input id="grip" type="number" value="0.92" step="0.02" min="0.2" max="1"></label>
-      <label>Desbal. izq (%)<input id="motorBias" type="number" value="0" step="2" min="-25" max="25" title="Simula un motor más lento que el otro"></label>
       <label>Inercia L×W
         <select id="inertiaMode">
           <option value="on" selected>Activado</option>
@@ -202,11 +257,14 @@
     </div>
 
     <h3>
-      Código de control (Arduino/ESP32)
-      <button id="btnRestoreCode" class="sec" style="padding:2px 6px; font-size:10px;">Restaurar</button>
+      <span>Código de control</span>
+      <span style="display:inline-flex; gap:4px;">
+        <button id="btnCopyArduino" class="sec mini-btn" title="Copia un sketch C++ listo para Arduino/ESP32 con tus K actuales">Copiar C++</button>
+        <button id="btnRestoreCode" class="sec mini-btn">Restaurar</button>
+      </span>
     </h3>
     <textarea id="codeBox"></textarea>
-    <div class="kbd-hint">Atajos: <b>Espacio</b> Iniciar/Pausa · <b>R</b> Reset · <b>Ctrl+Enter</b> Aplicar código</div>
+    <div class="kbd-hint">Atajos: <b>Espacio</b> Iniciar/Pausa · <b>R</b> Reset · <b>G</b> Ghost · <b>Ctrl+Enter</b> Aplicar</div>
   </div>
 
   <!-- ==================== PESTAÑA 3: DIAGNÓSTICO ==================== -->
@@ -221,7 +279,7 @@
       <div class="kpi-row" style="margin-top:4px;">
         <div class="kpi"><b id="kMeanErr">0.00</b><span>Error medio |ē|</span></div>
         <div class="kpi"><b id="kSlip">0%</b><span>Derrape curva</span></div>
-        <div class="kpi"><b id="kGhost">OFF</b><span>Ghost mejor vuelta</span></div>
+        <div class="kpi"><b id="kGhost">OFF</b><span>Ghost guardado</span></div>
       </div>
     </div>
 
@@ -236,7 +294,7 @@
         e(t) = pos_QTR · u(t) = Kp·e + Ki·∫e·dt + Kd·de/dt<br>
         v = r(ωR+ωL)/2 · ω = r(ωR−ωL)/L<br>
         τ_eff = τ · clamp((L²+W²)/(165²+110²), 0.55, 1.8)<br>
-        a_centrípeta = |v · ω| (derrapa si supera grip)
+        a_centrípeta = |v · ω| &gt; g · grip · 1.15 → derrapa
       </div>
     </div>
   </div>
@@ -252,12 +310,12 @@ return {
   pwmR: clamp(basePwm + u, -150, 255)
 };`;
 
-const ADAPTIVE_STARTER_CODE = `// Nivel 5: Frená en curva y acelerá en recta usando |error|
+const ADAPTIVE_STARTER_CODE = `// Velocidad adaptativa: acelerá en recta y frená en curva con |error|
 state.integral = clamp(state.integral + error * dt, -0.5, 0.5);
 const deriv = (error - lastError) / Math.max(dt, 1e-4);
 const u = kp * error + ki * state.integral + kd * deriv;
 
-// Probá ajustar este factor de frenado en curva (ej. 85 a 130):
+// Ajustá este factor de frenado en curva (ej. 80 a 135):
 const dynPwm = clamp(basePwm - Math.abs(error) * 95, 95, 255);
 
 return {
@@ -272,7 +330,7 @@ const LEVELS = [
     concept: 'Kp define con cuánta fuerza gira el robot según qué tan lejos está de la línea. Muy bajo: sigue de largo en la curva. Muy alto: vibra y oscila.',
     goal: 'Subí Kp en "Simulador" hasta completar 1 vuelta con menos de 5% fuera de línea.',
     tip: 'Pista: arrancás con Kp=45 (muy bajo). Probá valores entre 190 y 300.',
-    preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'135', vbatNom:'8.4', vbatDrop:'0', grip:'0.95', motorBias:'0', inertiaMode:'on', slKp:'45', slKi:'0', slKd:'0', codeBox: DEFAULT_CODE },
+    preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'135', vbatNom:'8.4', vbatDrop:'0', grip:'0.95', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'45', slKi:'0', slKd:'0', codeBox: DEFAULT_CODE },
     check: (m) => m.laps >= 1 && m.offPct < 5
   },
   {
@@ -280,8 +338,8 @@ const LEVELS = [
     title: 'Nivel 2 · El término Kd (Derivativo)',
     concept: 'Con Kp alto en curvas cerradas el robot oscila (efecto resorte). Kd mira qué tan rápido cambia el error y frena esas oscilaciones como un amortiguador.',
     goal: 'Ajustá Kd para completar 1 vuelta en Chicanas con oscilación Δe < 0.050 y < 5% fuera de línea.',
-    tip: 'Pista: subí Kd entre 25 y 55 y mirá en el osciloscopio cómo se aplana la línea celeste e(t).',
-    preset: { trackType:'chicane', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.02', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'145', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', inertiaMode:'on', slKp:'460', slKi:'0', slKd:'0', codeBox: DEFAULT_CODE },
+    tip: 'Pista: subí Kd entre 25 y 55 y mirá la barra D y la línea celeste e(t) en el osciloscopio.',
+    preset: { trackType:'chicane', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.02', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'145', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'460', slKi:'0', slKd:'0', codeBox: DEFAULT_CODE },
     check: (m) => m.laps >= 1 && m.osc < 0.050 && m.offPct < 5
   },
   {
@@ -289,8 +347,8 @@ const LEVELS = [
     title: 'Nivel 3 · El término Ki (Integral y motores reales)',
     concept: 'En robots reales un motor suele ser más lento que el otro (aquí el izquierdo rinde -14%). Eso crea un desvío constante que solo Ki corrige acumulando el error.',
     goal: 'Subí Ki para compensar el desbalanceo (-14%) y completar 1 vuelta con error medio |ē| < 0.14 y < 3% fuera de línea.',
-    tip: 'Pista: probá Ki entre 2.5 y 8.0 (y si querés más corrección, ampliá el clamp del integral en el código).',
-    preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.01', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'140', vbatNom:'8.4', vbatDrop:'0', grip:'0.95', motorBias:'-14', inertiaMode:'on', slKp:'210', slKi:'0', slKd:'24', codeBox: DEFAULT_CODE },
+    tip: 'Pista: probá Ki entre 2.5 y 8.0 y observá cómo sube la barra violeta I en vivo.',
+    preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.01', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'140', vbatNom:'8.4', vbatDrop:'0', grip:'0.95', motorBias:'-14', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'210', slKi:'0', slKd:'24', codeBox: DEFAULT_CODE },
     check: (m) => m.laps >= 1 && m.meanErr < 0.14 && m.offPct < 3
   },
   {
@@ -299,7 +357,7 @@ const LEVELS = [
     concept: 'No todo es software: un chasis largo aumenta la inercia (τ_eff), pocos sensores QTR pierden resolución y un ruido alto con Kd excesivo satura el PWM.',
     goal: 'Optimizá el hardware (chasis, cantidad/distancia QTR) y PID para completar 1 vuelta en Chicanas con PWM saturado < 25% y < 4% fuera de línea.',
     tip: 'Pista: acortá el chasis (ej. 140×100 mm), pasá a 7 u 8 sensores QTR, acercá Dist. QTR a 70–95 mm y bajá un poco Kd.',
-    preset: { trackType:'chicane', qtrCount:'5', lineMm:'19', qtrPitch:'11', qtrNoise:'0.09', qtrDist:'155', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'245', bodyWid:'155', trackW:'95', basePwm:'150', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', inertiaMode:'on', slKp:'360', slKi:'0.2', slKd:'65', codeBox: DEFAULT_CODE },
+    preset: { trackType:'chicane', qtrCount:'5', lineMm:'19', qtrPitch:'11', qtrNoise:'0.09', qtrDist:'155', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'245', bodyWid:'155', trackW:'95', basePwm:'150', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'360', slKi:'0.2', slKd:'65', codeBox: DEFAULT_CODE },
     check: (m) => m.laps >= 1 && m.satPct < 25 && m.offPct < 4
   },
   {
@@ -307,22 +365,22 @@ const LEVELS = [
     title: 'Nivel 5 · Velocidad Adaptativa por Código',
     concept: 'Un velocista rápido acelera al máximo en recta (|error| ≈ 0) y frena automáticamente en curva (|error| grande) para no derrapar por fuerza centrífuga.',
     goal: 'Usá el código de velocidad adaptativa y subí PWM base para completar 1 vuelta en Circuito Velocidad en menos de 2.80 s (< 3% fuera de línea).',
-    tip: 'Pista: ya te cargamos un código base con dynPwm. Subí PWM base a 190–225 y afiná Kp/Kd y el factor de frenado.',
-    preset: { trackType:'race', qtrCount:'8', lineMm:'19', qtrPitch:'7', qtrNoise:'0.02', qtrDist:'80', rpmMax:'1500', tauMs:'30', wheelR:'16', bodyLen:'150', bodyWid:'105', trackW:'95', basePwm:'195', vbatNom:'8.4', vbatDrop:'0.05', grip:'0.92', motorBias:'0', inertiaMode:'on', slKp:'280', slKi:'0.3', slKd:'34', codeBox: ADAPTIVE_STARTER_CODE },
+    tip: 'Pista: ya te cargamos el código con dynPwm. Subí PWM base a 195–225 y evitá que aparezcan marcas de derrape.',
+    preset: { trackType:'race', qtrCount:'8', lineMm:'19', qtrPitch:'7', qtrNoise:'0.02', qtrDist:'80', rpmMax:'1500', tauMs:'30', wheelR:'16', bodyLen:'150', bodyWid:'105', trackW:'95', basePwm:'195', vbatNom:'8.4', vbatDrop:'0.05', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'280', slKi:'0.3', slKd:'34', codeBox: ADAPTIVE_STARTER_CODE },
     check: (m) => m.laps >= 1 && m.bestLap !== null && m.bestLap < 2.80 && m.offPct < 3
   },
   {
     id: 6,
-    title: 'Nivel 6 · Desafío LNR: Vuelta Rápida + Ghost',
-    concept: 'Combiná todo: geometría liviana, QTR bien ubicado, PID fino y velocidad adaptativa con batería LiPo cayendo vuelta a vuelta. ¡Corré contra tu propio Ghost!',
-    goal: 'Completá 2 vueltas seguidas en Circuito Velocidad con mejor vuelta < 2.35 s y < 2% fuera de línea.',
-    tip: 'Pista: aprovechá RPM máx / PWM base altos en recta, frenado fuerte en curva y chasis compacto.',
-    preset: { trackType:'race', qtrCount:'8', lineMm:'19', qtrPitch:'7', qtrNoise:'0.03', qtrDist:'78', rpmMax:'1750', tauMs:'28', wheelR:'16', bodyLen:'145', bodyWid:'100', trackW:'95', basePwm:'215', vbatNom:'8.4', vbatDrop:'0.15', grip:'0.92', motorBias:'0', inertiaMode:'on', slKp:'300', slKi:'0.4', slKd:'38', codeBox: ADAPTIVE_STARTER_CODE },
-    check: (m) => m.laps >= 2 && m.bestLap !== null && m.bestLap < 2.35 && m.offPct < 2
+    title: 'Nivel 6 · Desafío Pista LNR + Ghost',
+    concept: 'Pista tipo Liga Nacional de Robótica con cruce a 90°, batería LiPo cayendo vuelta a vuelta y Ghost activo. ¡Dominá el cruce y batí tu propio récord!',
+    goal: 'Completá 2 vueltas seguidas en la Pista LNR con mejor vuelta < 3.10 s y < 3% fuera de línea.',
+    tip: 'Pista: aprovechá RPM máx / PWM base altos en recta, frenado adaptativo en horquilla y chasis compacto.',
+    preset: { trackType:'lnr', qtrCount:'8', lineMm:'19', qtrPitch:'7', qtrNoise:'0.03', qtrDist:'78', rpmMax:'1750', tauMs:'28', wheelR:'16', bodyLen:'145', bodyWid:'100', trackW:'95', basePwm:'210', vbatNom:'8.4', vbatDrop:'0.15', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'300', slKi:'0.4', slKd:'38', codeBox: ADAPTIVE_STARTER_CODE },
+    check: (m) => m.laps >= 2 && m.bestLap !== null && m.bestLap < 3.10 && m.offPct < 3
   }
 ];
 
-const SCALE = 0.45, LOG_W = 960, LOG_H = 540, SCOPE_LOG_W = 960, SCOPE_LOG_H = 110;
+const SCALE = 0.45, LOG_W = 960, LOG_H = 540, SCOPE_LOG_W = 960, SCOPE_LOG_H = 96;
 const trackCanvas = document.getElementById('trackCanvas'), ctx = trackCanvas.getContext('2d');
 const scopeCanvas = document.getElementById('scopeCanvas'), sctx = scopeCanvas.getContext('2d');
 const qtrBarsEl = document.getElementById('qtrBars');
@@ -334,6 +392,7 @@ $('codeBox').value = DEFAULT_CODE;
 let completedLevels = new Set(JSON.parse(localStorage.getItem('miiot_pid_lvls') || '[]'));
 let activeLevelId = null;
 let simSpeed = 1;
+let ghostEnabled = true;
 
 function setupHiDPI() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -343,24 +402,73 @@ function setupHiDPI() {
 setupHiDPI();
 window.addEventListener('resize', setupHiDPI);
 
-let trackPts = [], trackMask = null;
+let trackPts = [], trackMask = null, gapBox = null;
 const maskCanvas = document.createElement('canvas'); maskCanvas.width = LOG_W; maskCanvas.height = LOG_H;
 const mctx = maskCanvas.getContext('2d');
 
+function ghostKey() { return 'miiot_ghost_' + $('trackType').value; }
+function loadSavedGhost() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ghostKey()) || 'null');
+    if (saved && Array.isArray(saved.trace) && saved.trace.length > 5) {
+      bestLap = saved.lapTime;
+      bestLapTrace = saved.trace;
+      return;
+    }
+  } catch (_) {}
+  bestLap = null;
+  bestLapTrace = [];
+}
+function saveGhost(lapTime, trace) {
+  try {
+    // Subsample compact trace to keep localStorage lightweight
+    const compact = trace.map(p => ({ t:+p.t.toFixed(3), x:+p.x.toFixed(1), y:+p.y.toFixed(1), th:+p.th.toFixed(3) }));
+    localStorage.setItem(ghostKey(), JSON.stringify({ lapTime, trace: compact }));
+  } catch (_) {}
+}
+
 function buildTrack() {
   const type = $('trackType').value, lineMm = clamp(+$('lineMm').value || 19, 10, 40);
+  const gapMm = Number($('trackGap').value) || 0;
   trackPts = [];
-  for (let i = 0; i < 360; i++) {
-    const t = (i / 360) * Math.PI * 2;
+  for (let i = 0; i < 420; i++) {
+    const t = (i / 420) * Math.PI * 2;
     let x, y;
-    if (type === 'oval') { x = 480 + 345*Math.cos(t); y = 270 + 175*Math.sin(t) + 22*Math.sin(3*t); }
-    else if (type === 'chicane') { x = 480 + 350*Math.cos(t) + 55*Math.cos(2*t); y = 270 + 165*Math.sin(t) + 48*Math.sin(4*t); }
-    else { x = 480 + 365*Math.cos(t) - 35*Math.sin(2*t); y = 270 + 185*Math.sin(t) + 32*Math.cos(3*t); }
+    if (type === 'oval') {
+      x = 480 + 345*Math.cos(t);
+      y = 270 + 175*Math.sin(t) + 22*Math.sin(3*t);
+    } else if (type === 'chicane') {
+      x = 480 + 350*Math.cos(t) + 55*Math.cos(2*t);
+      y = 270 + 165*Math.sin(t) + 48*Math.sin(4*t);
+    } else if (type === 'lnr') {
+      // Circuito tipo LNR en ocho con cruce ~90° en el centro y bucles rápidos
+      x = 480 + 375*Math.cos(t);
+      y = 270 + 195*Math.sin(2*t) + 18*Math.sin(4*t);
+    } else {
+      x = 480 + 365*Math.cos(t) - 35*Math.sin(2*t);
+      y = 270 + 185*Math.sin(t) + 32*Math.cos(3*t);
+    }
     trackPts.push({ x, y });
   }
   mctx.fillStyle = '#000'; mctx.fillRect(0, 0, LOG_W, LOG_H);
   mctx.strokeStyle = '#fff'; mctx.lineWidth = Math.max(8, lineMm * SCALE * 0.72); mctx.lineJoin = 'round';
   mctx.beginPath(); trackPts.forEach((p, i) => i ? mctx.lineTo(p.x, p.y) : mctx.moveTo(p.x, p.y)); mctx.closePath(); mctx.stroke();
+
+  // Corte/mancha opcional en pista (en ~30% del recorrido)
+  gapBox = null;
+  if (gapMm > 0) {
+    const idx = Math.floor(trackPts.length * 0.30);
+    const pA = trackPts[idx], pB = trackPts[(idx + 1) % trackPts.length];
+    const ang = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+    const gapPx = gapMm * SCALE;
+    gapBox = { x: pA.x, y: pA.y, ang, len: gapPx, w: Math.max(14, lineMm * SCALE * 1.2) };
+    mctx.save();
+    mctx.translate(gapBox.x, gapBox.y); mctx.rotate(gapBox.ang);
+    mctx.fillStyle = '#000';
+    mctx.fillRect(-gapBox.len * 0.5, -gapBox.w * 0.5, gapBox.len, gapBox.w);
+    mctx.restore();
+  }
+
   trackMask = mctx.getImageData(0, 0, LOG_W, LOG_H).data;
 }
 
@@ -370,21 +478,57 @@ function sampleLine(x, y) {
   return trackMask[(iy * LOG_W + ix) * 4] / 255;
 }
 
+function getDeadSensorIndex(n) {
+  const mode = $('deadSensor').value;
+  if (mode === 'none') return -1;
+  if (mode === '0') return 0;
+  if (mode === 'mid') return Math.floor(n / 2);
+  if (mode === 'last') return n - 1;
+  return -1;
+}
+
 let robot = {}, running = false, simTime = 0, lapStart = 0, bestLap = null, laps = 0, passedStart = false;
-let history = [], trail = [], csvLog = [], sensorDots = [], userFn = null;
+let history = [], trail = [], skidMarks = [], csvLog = [], sensorDots = [], userFn = null;
 let curLapTrace = [], bestLapTrace = [];
+let pidTerms = { p: 0, i: 0, d: 0 }, isDrifting = false;
 let stats = { ticks: 0, lost: 0, sat: 0, slip: 0, dErrSum: 0, absErrSum: 0 };
 
 function syncRunButton() {
   $('btnRun').textContent = running ? '⏸ Pausa' : '▶ Iniciar';
 }
 
-function renderQtrBars(vals) {
+function syncGhostButton() {
+  $('btnGhost').classList.toggle('ghost-on', ghostEnabled);
+  $('btnGhost').textContent = ghostEnabled ? '👻 Ghost' : '👻 OFF';
+}
+
+function updatePidBars(p, i, d) {
+  const scale = 260;
+  const setBar = (barId, valId, v) => {
+    const pct = clamp((v / scale) * 50, -50, 50);
+    const el = $(barId);
+    if (pct >= 0) { el.style.left = '50%'; el.style.width = pct.toFixed(1) + '%'; }
+    else { el.style.left = (50 + pct).toFixed(1) + '%'; el.style.width = (-pct).toFixed(1) + '%'; }
+    $(valId).textContent = (v >= 0 ? '+' : '') + Math.round(v);
+  };
+  setBar('barP', 'valP', p);
+  setBar('barI', 'valI', i);
+  setBar('barD', 'valD', d);
+}
+
+function renderQtrBars(vals, deadIdx) {
   if (qtrBarsEl.children.length !== vals.length) qtrBarsEl.innerHTML = vals.map(() => '<div class="qtr-bar"></div>').join('');
   vals.forEach((v, i) => {
     const b = qtrBarsEl.children[i];
-    b.style.height = Math.round(clamp(v, 0, 1) * 100) + '%';
-    b.style.background = v > 0.45 ? '#22c55e' : '#38bdf8';
+    if (i === deadIdx) {
+      b.className = 'qtr-bar dead';
+      b.title = 'Sensor quemado (0)';
+    } else {
+      b.className = 'qtr-bar';
+      b.title = '';
+      b.style.height = Math.round(clamp(v, 0, 1) * 100) + '%';
+      b.style.background = v > 0.45 ? '#22c55e' : '#38bdf8';
+    }
   });
 }
 
@@ -479,9 +623,13 @@ function updateDiagnostics() {
   $('kOsc').textContent = m.osc.toFixed(3);
   $('kMeanErr').textContent = m.meanErr.toFixed(2);
   $('kSlip').textContent = m.slipPct.toFixed(0) + '%';
-  $('kGhost').textContent = bestLapTrace.length ? 'ACTIVO' : 'OFF';
+  $('kGhost').textContent = bestLapTrace.length ? (bestLap ? bestLap.toFixed(2)+'s' : 'ACTIVO') : 'OFF';
 
   const items = [];
+  if ($('deadSensor').value !== 'none') items.push(['⚠️', 'Falla activa: sensor QTR quemado. Observá el corrimiento de lectura en la barra QTR.']);
+  if (Number($('trackGap').value) > 0) items.push(['⚠️', `Falla activa: corte de ${$('trackGap').value} mm en la pista para probar recuperación de línea.`]);
+  if (Math.abs(+$('motorBias').value || 0) >= 6) items.push(['⚠️', `Desbalanceo de motor izquierdo (${$('motorBias').value}%). Usá Ki para eliminar el desvío.`]);
+
   if (m.offPct > 15) items.push(['🔴', `Pérdida de línea (${m.offPct.toFixed(0)}%). Bajá PWM base o acercá el QTR (actual ${dist} mm).`]);
   else if (m.offPct > 2) items.push(['🟡', `Salidas puntuales (${m.offPct.toFixed(0)}%). Revisá entrada a curva o grip.`]);
   else items.push(['🟢', 'Trayectoria sostenida sobre la línea.']);
@@ -497,37 +645,42 @@ function updateDiagnostics() {
 
 function resetSim() {
   buildTrack();
+  loadSavedGhost();
   const p0 = trackPts[0], p1 = trackPts[1], vNom = clamp(+$('vbatNom').value || 8.4, 3.7, 16.8);
   robot = { x: p0.x, y: p0.y, th: Math.atan2(p1.y - p0.y, p1.x - p0.x), wL: 0, wR: 0, integral: 0, lastError: 0, lastDir: 1, vbat: vNom, vNom };
-  simTime = 0; lapStart = 0; laps = 0; bestLap = null; passedStart = false;
-  history = []; trail = []; csvLog = []; curLapTrace = []; bestLapTrace = [];
+  simTime = 0; lapStart = 0; laps = 0; passedStart = false; isDrifting = false;
+  history = []; trail = []; skidMarks = []; csvLog = []; curLapTrace = [];
+  pidTerms = { p: 0, i: 0, d: 0 };
   stats = { ticks: 0, lost: 0, sat: 0, slip: 0, dErrSum: 0, absErrSum: 0 };
   $('st').textContent = 'LISTO'; $('st').className = '';
+  $('driftPill').classList.remove('show');
   $('lapCur').textContent = '0.00s';
-  $('lapBest').textContent = '--';
+  $('lapBest').textContent = bestLap ? bestLap.toFixed(2) + 's' : '--';
+  $('ghostDelta').textContent = '--'; $('ghostDelta').className = '';
   $('lapCount').textContent = '0';
   $('vbatVal').textContent = vNom.toFixed(2) + 'V';
-  $('pwmVal').textContent = '0 / 0';
   $('spdVal').textContent = '0.00 m/s';
   $('errVal').textContent = '0.00';
   $('qtrLost').textContent = ''; $('codeErr').style.display = 'none';
+  updatePidBars(0, 0, 0);
   syncRunButton();
   readQTR(); updateDiagnostics();
 }
 
 function readQTR() {
   const n = +$('qtrCount').value, pitchPx = (+$('qtrPitch').value || 8)*SCALE, distPx = (+$('qtrDist').value || 85)*SCALE, noise = +$('qtrNoise').value || 0;
+  const deadIdx = getDeadSensorIndex(n);
   const nx = -Math.sin(robot.th), ny = Math.cos(robot.th), fx = robot.x + Math.cos(robot.th)*distPx, fy = robot.y + Math.sin(robot.th)*distPx;
   let weighted = 0, sum = 0, vals = []; sensorDots = [];
   for (let i = 0; i < n; i++) {
     const off = (i - (n - 1)/2)*pitchPx, sx = fx + nx*off, sy = fy + ny*off;
-    let val = sampleLine(sx, sy);
-    if (noise > 0) val = clamp(val + (Math.random()*2 - 1)*noise, 0, 1);
-    vals.push(val); sensorDots.push({ x: sx, y: sy, v: val });
+    let val = (i === deadIdx) ? 0 : sampleLine(sx, sy);
+    if (noise > 0 && i !== deadIdx) val = clamp(val + (Math.random()*2 - 1)*noise, 0, 1);
+    vals.push(val); sensorDots.push({ x: sx, y: sy, v: val, dead: i === deadIdx });
     const norm = n === 1 ? 0 : (i/(n - 1))*2 - 1;
     weighted += val * norm; sum += val;
   }
-  renderQtrBars(vals);
+  renderQtrBars(vals, deadIdx);
   if (sum < 0.25) {
     const dir = Math.abs(robot.lastError) > 0.05 ? Math.sign(robot.lastError) : robot.lastDir;
     return { error: dir * 1.15, lost: true };
@@ -548,13 +701,14 @@ function stepPhysics(dt) {
   const biasFactor = 1 + clamp(+$('motorBias').value || 0, -25, 25) / 100;
   const kp = +$('slKp').value, ki = +$('slKi').value, kd = +$('slKd').value;
   const qtr = readQTR();
+  const prevErr = robot.lastError;
   let pwmL = 0, pwmR = 0;
 
   if (userFn) {
     const t0 = performance.now();
     try {
       const state = { integral: robot.integral };
-      const out = userFn(qtr.error, dt, basePwm, kp, ki, kd, state, robot.lastError, robot.vbat, clamp) || {};
+      const out = userFn(qtr.error, dt, basePwm, kp, ki, kd, state, prevErr, robot.vbat, clamp) || {};
       if (performance.now() - t0 > 25) throw new Error('Código lento o bucle (>25ms)');
       robot.integral = clamp(state.integral ?? robot.integral, -5, 5);
       pwmL = clamp(+out.pwmL || 0, -255, 255); pwmR = clamp(+out.pwmR || 0, -255, 255);
@@ -566,10 +720,16 @@ function stepPhysics(dt) {
     }
   }
 
+  // Desglose en vivo P / I / D
+  const deriv = (qtr.error - prevErr) / Math.max(dt, 1e-4);
+  pidTerms.p = kp * qtr.error;
+  pidTerms.i = ki * robot.integral;
+  pidTerms.d = kd * deriv;
+
   stats.ticks++;
   if (qtr.lost) stats.lost++;
   if (Math.abs(pwmL) >= 254 || Math.abs(pwmR) >= 254) stats.sat++;
-  stats.dErrSum += Math.abs(qtr.error - robot.lastError);
+  stats.dErrSum += Math.abs(qtr.error - prevErr);
   stats.absErrSum += Math.abs(qtr.error);
   robot.lastError = qtr.error;
 
@@ -579,14 +739,21 @@ function stepPhysics(dt) {
   const vL = robot.wL*wheelR*grip, vR = robot.wR*wheelR*grip, v = (vL + vR)*0.5;
   const omega = (vR - vL)/trackW;
 
-  // Derrape centrífugo realista cuando v * |omega| excede la adherencia lateral
+  // Derrape centrífugo lateral + marcas de goma en pista
   const vMs = v / SCALE / 1000;
   const latAccel = Math.abs(vMs * omega);
   const maxLat = 9.81 * grip * 1.15;
   let slipPush = 0;
-  if (latAccel > maxLat) {
+  isDrifting = latAccel > maxLat;
+  if (isDrifting) {
     stats.slip++;
     slipPush = (latAccel - maxLat) * 18 * Math.sign(omega);
+    const nxW = -Math.sin(robot.th), nyW = Math.cos(robot.th), halfW = trackW * 0.5;
+    skidMarks.push({
+      lx: robot.x - nxW * halfW, ly: robot.y - nyW * halfW,
+      rx: robot.x + nxW * halfW, ry: robot.y + nyW * halfW
+    });
+    if (skidMarks.length > 220) skidMarks.shift();
   }
 
   robot.th += omega * dt;
@@ -600,23 +767,43 @@ function stepPhysics(dt) {
     running = false; syncRunButton();
     $('st').textContent = 'FUERA DE PISTA'; $('st').className = 'err';
     $('qtrLost').textContent = 'FUERA';
+    $('driftPill').classList.remove('show');
     updateDiagnostics();
     return;
   }
 
-  if (stats.ticks % 2 === 0) curLapTrace.push({ t: simTime - lapStart, x: robot.x, y: robot.y, th: robot.th });
+  const lapT = simTime - lapStart;
+  if (stats.ticks % 2 === 0) curLapTrace.push({ t: lapT, x: robot.x, y: robot.y, th: robot.th });
   trail.push({ x: robot.x, y: robot.y }); if (trail.length > 260) trail.shift();
+
   const dStart = Math.hypot(robot.x - trackPts[0].x, robot.y - trackPts[0].y);
   if (dStart > 95) passedStart = true;
-  if (passedStart && dStart < 38 && (simTime - lapStart) > 1.5) {
-    const lt = simTime - lapStart; laps++;
-    if (bestLap === null || lt < bestLap) {
-      bestLap = lt;
+  if (passedStart && dStart < 38 && lapT > 1.5) {
+    laps++;
+    if (bestLap === null || lapT < bestLap) {
+      bestLap = lapT;
       bestLapTrace = curLapTrace.slice();
+      saveGhost(bestLap, bestLapTrace);
     }
     curLapTrace = [];
     lapStart = simTime; passedStart = false;
     checkActiveLevel();
+  }
+
+  // Cálculo de Δt en vivo contra el Ghost (buscando punto más cercano del Ghost en el tramo)
+  if (ghostEnabled && bestLapTrace.length > 5 && stats.ticks % 6 === 0) {
+    let bestIdx = 0, bestD = 1e9;
+    for (let i = 0; i < bestLapTrace.length; i += 2) {
+      const dx = bestLapTrace[i].x - robot.x, dy = bestLapTrace[i].y - robot.y;
+      const d = dx*dx + dy*dy;
+      if (d < bestD) { bestD = d; bestIdx = i; }
+    }
+    if (bestD < 55*55) {
+      const delta = lapT - bestLapTrace[bestIdx].t;
+      const sign = delta >= 0 ? '+' : '';
+      $('ghostDelta').textContent = `${sign}${delta.toFixed(2)}s`;
+      $('ghostDelta').className = delta <= 0 ? 'ok' : 'err';
+    }
   }
 
   history.push({ e: qtr.error, u: (pwmR - pwmL)/510 }); if (history.length > 260) history.shift();
@@ -625,60 +812,111 @@ function stepPhysics(dt) {
   }
 
   $('errVal').textContent = qtr.error.toFixed(2); $('vbatVal').textContent = robot.vbat.toFixed(2)+'V';
-  $('pwmVal').textContent = `${Math.round(pwmL)} / ${Math.round(pwmR)}`; $('spdVal').textContent = vMs.toFixed(2)+' m/s';
-  $('lapCur').textContent = (simTime - lapStart).toFixed(2)+'s'; $('lapBest').textContent = bestLap ? bestLap.toFixed(2)+'s' : '--';
+  $('spdVal').textContent = vMs.toFixed(2)+' m/s';
+  $('lapCur').textContent = lapT.toFixed(2)+'s'; $('lapBest').textContent = bestLap ? bestLap.toFixed(2)+'s' : '--';
   $('lapCount').textContent = laps; $('qtrLost').textContent = qtr.lost ? 'FUERA' : '';
   $('st').textContent = qtr.lost ? 'SIN LÍNEA' : 'CORRIENDO'; $('st').className = qtr.lost ? 'err' : 'ok';
+  $('driftPill').classList.toggle('show', isDrifting);
+  if (stats.ticks % 2 === 0) updatePidBars(pidTerms.p, pidTerms.i, pidTerms.d);
   if (stats.ticks % 12 === 0) updateDiagnostics();
 }
 
 function draw() {
   const lineMm = clamp(+$('lineMm').value || 19, 10, 40);
   ctx.clearRect(0, 0, LOG_W, LOG_H);
+
+  // Línea blanca de la pista
   ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = Math.max(8, lineMm*SCALE*0.72); ctx.lineJoin = 'round';
   ctx.beginPath(); trackPts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke();
 
+  // Corte/mancha en pista si está activo
+  if (gapBox) {
+    ctx.save();
+    ctx.translate(gapBox.x, gapBox.y); ctx.rotate(gapBox.ang);
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(-gapBox.len * 0.5, -gapBox.w * 0.5, gapBox.len, gapBox.w);
+    ctx.strokeStyle = 'rgba(239,68,68,0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+    ctx.strokeRect(-gapBox.len * 0.5, -gapBox.w * 0.5, gapBox.len, gapBox.w);
+    ctx.restore();
+  }
+
+  // Marcas de derrape (skid marks)
+  if (skidMarks.length > 0) {
+    ctx.fillStyle = 'rgba(245,158,11,0.55)';
+    for (let i = 0; i < skidMarks.length; i++) {
+      const m = skidMarks[i];
+      ctx.fillRect(m.lx - 1.5, m.ly - 1.5, 3, 3);
+      ctx.fillRect(m.rx - 1.5, m.ry - 1.5, 3, 3);
+    }
+  }
+
+  // Trayectoria del Ghost (línea punteada verde)
+  if (ghostEnabled && bestLapTrace.length > 2) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(34,197,94,0.42)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    bestLapTrace.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+    ctx.stroke();
+    ctx.restore();
+  }
+
   if (trail.length > 1) { ctx.strokeStyle = 'rgba(239,68,68,0.65)'; ctx.lineWidth = 3; ctx.beginPath(); trail.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }
+
+  // Punto de largada/llegada
   ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(trackPts[0].x, trackPts[0].y, 9, 0, Math.PI*2); ctx.fill();
 
   const bodyLenPx = Math.max(36, (+$('bodyLen').value || 165)*SCALE), bodyWidPx = Math.max(24, (+$('bodyWid').value || 110)*SCALE);
   const trackW = Math.max(14, (+$('trackW').value || 95)*SCALE), distPx = Math.max(20, (+$('qtrDist').value || 85)*SCALE);
 
-  // Dibujo del Ghost (mejor vuelta)
-  if (bestLapTrace.length > 2 && running) {
+  // Silueta animada del Ghost (mejor vuelta)
+  if (ghostEnabled && bestLapTrace.length > 2 && running) {
     const lapT = simTime - lapStart;
     const g = bestLapTrace.find(p => p.t >= lapT) || bestLapTrace[bestLapTrace.length - 1];
-    ctx.save(); ctx.globalAlpha = 0.34; ctx.translate(g.x, g.y); ctx.rotate(g.th);
+    ctx.save(); ctx.globalAlpha = 0.36; ctx.translate(g.x, g.y); ctx.rotate(g.th);
     ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(-bodyLenPx*0.35, -bodyWidPx*0.5, bodyLenPx, bodyWidPx, 6); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 
+  // Robot principal
   ctx.save(); ctx.translate(robot.x, robot.y); ctx.rotate(robot.th);
-  ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#020617'; ctx.lineWidth = 3;
+  ctx.fillStyle = isDrifting ? '#0ea5e9' : '#0284c7';
+  ctx.strokeStyle = isDrifting ? '#f59e0b' : '#020617';
+  ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(-bodyLenPx*0.35, -bodyWidPx*0.5, bodyLenPx, bodyWidPx, 6); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#0f172a'; ctx.fillRect(-11, -trackW*0.5 - 4.5, 22, 9); ctx.fillRect(-11, trackW*0.5 - 4.5, 22, 9);
   const noseX = Math.max(bodyLenPx*0.65, distPx) + 6;
   ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(noseX+12, 0); ctx.lineTo(noseX, -7); ctx.lineTo(noseX, 7); ctx.closePath(); ctx.fill();
   ctx.restore();
 
-  sensorDots.forEach(s => { ctx.fillStyle = s.v > 0.45 ? '#22c55e' : '#f97316'; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI*2); ctx.fill(); });
+  // Sensores QTR (con marca especial si alguno está quemado)
+  sensorDots.forEach(s => {
+    if (s.dead) {
+      ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(s.x - 3, s.y - 3); ctx.lineTo(s.x + 3, s.y + 3); ctx.moveTo(s.x + 3, s.y - 3); ctx.lineTo(s.x - 3, s.y + 3); ctx.stroke();
+    } else {
+      ctx.fillStyle = s.v > 0.45 ? '#22c55e' : '#f97316';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI*2); ctx.fill();
+    }
+  });
 
+  // Osciloscopio
   sctx.clearRect(0, 0, SCOPE_LOG_W, SCOPE_LOG_H); const midY = SCOPE_LOG_H*0.5;
   sctx.strokeStyle = '#334155'; sctx.lineWidth = 1; sctx.beginPath(); sctx.moveTo(0, midY); sctx.lineTo(SCOPE_LOG_W, midY); sctx.stroke();
   sctx.strokeStyle = '#f59e0b'; sctx.lineWidth = 1.5; sctx.beginPath(); history.forEach((h, i) => { const x = (i/260)*SCOPE_LOG_W, y = midY - clamp(h.u, -1, 1)*(midY*0.78); i ? sctx.lineTo(x, y) : sctx.moveTo(x, y); }); sctx.stroke();
   sctx.strokeStyle = '#38bdf8'; sctx.lineWidth = 2; sctx.beginPath(); history.forEach((h, i) => { const x = (i/260)*SCOPE_LOG_W, y = midY - clamp(h.e, -1.5, 1.5)*(midY*0.62); i ? sctx.lineTo(x, y) : sctx.moveTo(x, y); }); sctx.stroke();
 
   sctx.font = 'bold 11px ui-monospace, Consolas, monospace';
-  sctx.fillStyle = '#38bdf8'; sctx.fillText('— e(t) Error QTR', 10, 16);
-  sctx.fillStyle = '#f59e0b'; sctx.fillText('— u(t) Acción diferencial', 145, 16);
-  if (bestLapTrace.length) { sctx.fillStyle = '#22c55e'; sctx.fillText('● Ghost activo', 330, 16); }
+  sctx.fillStyle = '#38bdf8'; sctx.fillText('— e(t) Error QTR', 10, 15);
+  sctx.fillStyle = '#f59e0b'; sctx.fillText('— u(t) Acción diferencial', 145, 15);
+  if (ghostEnabled && bestLapTrace.length) { sctx.fillStyle = '#22c55e'; sctx.fillText(`● Ghost (${bestLap ? bestLap.toFixed(2)+'s' : 'ON'})`, 335, 15); }
 }
 
 function getPreset() {
-  const ids = ['trackType','qtrCount','lineMm','qtrPitch','qtrNoise','qtrDist','rpmMax','tauMs','wheelR','bodyLen','bodyWid','trackW','basePwm','vbatNom','vbatDrop','grip','motorBias','inertiaMode','slKp','slKi','slKd','codeBox'];
+  const ids = ['trackType','qtrCount','lineMm','qtrPitch','qtrNoise','qtrDist','rpmMax','tauMs','wheelR','bodyLen','bodyWid','trackW','basePwm','vbatNom','vbatDrop','grip','motorBias','deadSensor','trackGap','inertiaMode','slKp','slKi','slKd','codeBox'];
   const fields = {}; ids.forEach(id => fields[id] = $(id).value);
-  return { version: 4, timestamp: new Date().toISOString(), fields };
+  return { version: 5, timestamp: new Date().toISOString(), fields };
 }
 function applyPreset(raw) {
   const obj = raw && raw.fields ? raw.fields : raw;
@@ -708,19 +946,61 @@ $('tabEdu').onclick = () => switchTab('edu');
 $('btnNextLvl').onclick = () => { if (activeLevelId && activeLevelId < LEVELS.length) loadLevel(activeLevelId + 1); };
 $('btnRestoreCode').onclick = () => { $('codeBox').value = DEFAULT_CODE; compileUserCode(); };
 
-$('btnExport').onclick = () => downloadBlob(JSON.stringify(getPreset(), null, 2), 'application/json', 'preset-velocista-v4.json');
+$('btnCopyArduino').onclick = async () => {
+  const kp = $('slKp').value, ki = $('slKi').value, kd = $('slKd').value, base = $('basePwm').value;
+  const snippet = `// Exportado desde miiot.com.ar/simulador (${$('trackType').value})
+const float KP = ${kp}.0f;
+const float KI = ${ki}f;
+const float KD = ${kd}.0f;
+const int BASE_PWM = ${base};
+
+float integral = 0.0f;
+float lastError = 0.0f;
+
+void updatePID(float error, float dt) {
+  integral = constrain(integral + error * dt, -0.5f, 0.5f);
+  float deriv = (error - lastError) / max(dt, 0.0001f);
+  float u = KP * error + KI * integral + KD * deriv;
+  lastError = error;
+
+  int pwmL = constrain((int)(BASE_PWM - u), -150, 255);
+  int pwmR = constrain((int)(BASE_PWM + u), -150, 255);
+  setMotors(pwmL, pwmR);
+}`;
+  try {
+    await navigator.clipboard.writeText(snippet);
+    $('btnCopyArduino').textContent = '✓ Copiado';
+    setTimeout(() => { $('btnCopyArduino').textContent = 'Copiar C++'; }, 1600);
+  } catch (_) {
+    alert(snippet);
+  }
+};
+
+$('btnGhost').onclick = () => { ghostEnabled = !ghostEnabled; syncGhostButton(); };
+$('btnClearGhost').onclick = () => {
+  localStorage.removeItem(ghostKey());
+  bestLap = null; bestLapTrace = [];
+  $('lapBest').textContent = '--'; $('ghostDelta').textContent = '--'; $('ghostDelta').className = '';
+  updateDiagnostics();
+};
+$('btnFull').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+};
+
+$('btnExport').onclick = () => downloadBlob(JSON.stringify(getPreset(), null, 2), 'application/json', 'preset-velocista-v5.json');
 $('btnImport').onclick = () => $('fileImport').click();
 $('fileImport').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { applyPreset(JSON.parse(r.result)); } catch (err) { alert('JSON inválido: ' + err.message); } }; r.readAsText(f); e.target.value = ''; };
 $('btnCsv').onclick = () => {
   const meta = `# track=${$('trackType').value}; kp=${$('slKp').value}; ki=${$('slKi').value}; kd=${$('slKd').value}\nt_ms,error,pwm_l,pwm_r,omega_rad_s,vbat\n`;
-  downloadBlob(meta + csvLog.join('\n'), 'text/csv', 'datalogger-sim-v4.csv');
+  downloadBlob(meta + csvLog.join('\n'), 'text/csv', 'datalogger-sim-v5.csv');
 };
 ['slKp','slKi','slKd'].forEach(id => { $(id).oninput = () => { $('vKp').textContent = $('slKp').value; $('vKi').textContent = $('slKi').value; $('vKd').textContent = $('slKd').value; updateDiagnostics(); }; });
 
-document.querySelectorAll('.spd-btn').forEach(btn => {
+document.querySelectorAll('.spd-btn[data-spd]').forEach(btn => {
   btn.onclick = () => {
     simSpeed = Number(btn.dataset.spd);
-    document.querySelectorAll('.spd-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.spd-btn[data-spd]').forEach(b => b.classList.toggle('active', b === btn));
   };
 });
 
@@ -741,19 +1021,23 @@ $('btnRun').onclick = toggleRun;
 $('btnReset').onclick = () => { running = false; resetSim(); };
 $('btnApply').onclick = compileUserCode;
 $('trackType').onchange = resetSim;
+$('trackGap').onchange = () => { buildTrack(); readQTR(); updateDiagnostics(); };
+$('deadSensor').onchange = () => { readQTR(); updateDiagnostics(); };
 $('lineMm').onchange = () => { buildTrack(); readQTR(); };
 ['qtrCount','qtrPitch','qtrDist'].forEach(id => { $(id).onchange = readQTR; });
 $('vbatNom').onchange = () => { if (!running && simTime === 0) resetSim(); };
 
-// Atajos de teclado (no interfieren cuando se escribe en el editor o inputs)
+// Atajos de teclado
 document.addEventListener('keydown', (e) => {
   const tag = document.activeElement.tagName;
   if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); compileUserCode(); return; }
   if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
   if (e.code === 'Space') { e.preventDefault(); toggleRun(); }
   else if (e.key.toLowerCase() === 'r') { running = false; resetSim(); }
+  else if (e.key.toLowerCase() === 'g') { ghostEnabled = !ghostEnabled; syncGhostButton(); }
 });
 
+syncGhostButton();
 renderLevels();
 compileUserCode(); resetSim(); requestAnimationFrame(loop);
 </script>
