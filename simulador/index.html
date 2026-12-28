@@ -90,6 +90,26 @@
   .kbd-hint { font-size:10.5px; color:#94a3b8; text-align:center; padding-top:2px; }
   .mini-btn { padding:2px 6px !important; font-size:10px !important; }
 
+  /* PANEL GUIADO DE NIVEL ACTIVO */
+  .guided-box { display:none; flex-direction:column; gap:8px; }
+  .guided-box.show { display:flex; }
+  .guided-head { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .guided-card { background:#0f172a; border:1px solid #334155; border-radius:6px; padding:9px 10px; display:flex; flex-direction:column; gap:6px; }
+  .guided-card.highlight { border-color:rgba(56,189,248,0.55); background:#0c192d; }
+  .guided-card.passed { border-color:rgba(34,197,94,0.65); background:rgba(34,197,94,0.1); }
+  .crit-table { width:100%; border-collapse:collapse; font-size:11.3px; }
+  .crit-table th { text-align:left; color:#94a3b8; font-size:10px; text-transform:uppercase; letter-spacing:.04em; padding:3px 4px; border-bottom:1px solid #334155; }
+  .crit-table td { padding:5px 4px; border-bottom:1px solid #1e293b; font-variant-numeric:tabular-nums; }
+  .crit-table tr:last-child td { border-bottom:0; }
+  .crit-ok { color:#86efac; font-weight:700; }
+  .crit-wait { color:#fbbf24; font-weight:700; }
+  .guided-ctrl { display:flex; flex-direction:column; gap:3px; background:#090d16; border:1px solid #1e3a5f; border-radius:5px; padding:7px 8px; }
+  .guided-ctrl.primary { border-color:var(--acc); box-shadow:0 0 0 1px rgba(56,189,248,0.22); }
+  .guided-ctrl-top { display:flex; justify-content:space-between; align-items:center; font-size:11.5px; }
+  .guided-ctrl-top b { color:var(--acc); font-size:13px; font-variant-numeric:tabular-nums; }
+  .guided-tag { font-size:9.5px; font-weight:700; text-transform:uppercase; padding:1px 5px; border-radius:4px; background:rgba(56,189,248,0.16); color:var(--acc); }
+  .guided-lock { font-size:10.8px; color:#94a3b8; background:#090d16; border:1px dashed #334155; border-radius:5px; padding:5px 8px; }
+
   @media (max-width: 900px) {
     body { grid-template-columns:1fr; height:auto; overflow:auto; }
     #trackCanvas { max-height:56vh; }
@@ -161,17 +181,59 @@
 
   <!-- ==================== PESTAÑA 1: TUTORIAL POR NIVELES ==================== -->
   <div id="paneTut" class="pane active">
-    <div class="tut-progress">
-      <div class="tut-prog-top">
-        <span>Progreso del Curso PID</span>
-        <span id="tutCount" style="color:var(--acc)">0 / 6 niveles</span>
+    <div id="tutOverview" style="display:flex; flex-direction:column; gap:8px;">
+      <div class="tut-progress">
+        <div class="tut-prog-top">
+          <span>Progreso del Curso PID</span>
+          <span id="tutCount" style="color:var(--acc)">0 / 6 niveles</span>
+        </div>
+        <div class="prog-track"><div id="tutFill" class="prog-fill"></div></div>
+        <div style="font-size:11px; color:#94a3b8;">
+          Elegí un nivel: solo verás <b>los controles que podés tocar</b> y una tabla en vivo con lo que <b>espera el nivel vs. tu valor actual</b>.
+        </div>
       </div>
-      <div class="prog-track"><div id="tutFill" class="prog-fill"></div></div>
-      <div style="font-size:11px; color:#94a3b8;">
-        Cargá un nivel, ajustá sliders o código en <b>Simulador</b> y tocá <b>▶ Iniciar</b>. Mirá las barras <b>P / I / D</b> en vivo debajo del osciloscopio.
+      <div id="levelsList" style="display:flex; flex-direction:column; gap:7px;"></div>
+    </div>
+
+    <!-- Vista guiada cuando hay un nivel cargado -->
+    <div id="guidedBox" class="guided-box">
+      <div class="guided-head">
+        <button id="btnBackLevels" class="sec mini-btn">← Todos los niveles</button>
+        <span id="guidedBadge" class="lvl-badge">En curso</span>
+      </div>
+
+      <div id="guidedInfoCard" class="guided-card">
+        <div id="guidedTitle" class="lvl-title" style="font-size:13px;"></div>
+        <div id="guidedConcept" class="lvl-desc"></div>
+        <div id="guidedTip" class="lvl-tip"></div>
+        <div id="guidedFixed" class="guided-lock" style="display:none;"></div>
+      </div>
+
+      <div id="guidedGoalCard" class="guided-card">
+        <h3 style="margin-top:0;">Objetivo: Esperado vs. Actual</h3>
+        <table class="crit-table">
+          <thead>
+            <tr><th>Dato</th><th>Esperado</th><th>Actual</th><th style="text-align:right;">Estado</th></tr>
+          </thead>
+          <tbody id="guidedCriteria"></tbody>
+        </table>
+        <div id="guidedPassBar" style="display:none; margin-top:4px;" class="btns">
+          <button id="btnGuidedNext" class="ok" style="width:100%;">🎉 ¡Nivel superado! Ir al Siguiente Nivel →</button>
+        </div>
+      </div>
+
+      <div class="guided-card highlight">
+        <h3 style="margin-top:0; color:#38bdf8; border-color:#1e3a5f;">Lo que podés cambiar en este nivel</h3>
+        <div id="guidedControls" style="display:flex; flex-direction:column; gap:7px;"></div>
+        <div id="guidedCodeWrap" style="display:none; flex-direction:column; gap:5px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#bae6fd; font-weight:700;">
+            <span>Código del nivel (editable)</span>
+            <button id="btnGuidedApply" class="ok mini-btn">Aplicar Código</button>
+          </div>
+          <textarea id="guidedCodeBox" style="height:125px;"></textarea>
+        </div>
       </div>
     </div>
-    <div id="levelsList" style="display:flex; flex-direction:column; gap:7px;"></div>
   </div>
 
   <!-- ==================== PESTAÑA 2: SIMULADOR ==================== -->
@@ -328,8 +390,17 @@ const LEVELS = [
     id: 1,
     title: 'Nivel 1 · El término Kp (Proporcional)',
     concept: 'Kp define con cuánta fuerza gira el robot según qué tan lejos está de la línea. Muy bajo: sigue de largo en la curva. Muy alto: vibra y oscila.',
-    goal: 'Subí Kp en "Simulador" hasta completar 1 vuelta con menos de 5% fuera de línea.',
-    tip: 'Pista: arrancás con Kp=45 (muy bajo). Probá valores entre 190 y 300.',
+    goal: 'Subí Kp hasta completar 1 vuelta con menos de 5% fuera de línea.',
+    tip: 'Arrancás con Kp = 45 (muy bajo). Probá subirlo entre 190 y 300 y tocá ▶ Iniciar.',
+    fixedNote: 'Fijo en este nivel: Óvalo técnico · Ki = 0 · Kd = 0 · PWM base = 135',
+    allowCode: false,
+    controls: [
+      { id:'slKp', label:'Kp (Proporcional)', type:'range', min:0, max:600, step:5, unit:'', primary:true }
+    ],
+    criteria: [
+      { label:'Vueltas completadas', target:'≥ 1', actual: m => `${m.laps}`, ok: m => m.laps >= 1 },
+      { label:'Fuera de línea', target:'< 5%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 5 }
+    ],
     preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'135', vbatNom:'8.4', vbatDrop:'0', grip:'0.95', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'45', slKi:'0', slKd:'0', codeBox: DEFAULT_CODE },
     check: (m) => m.laps >= 1 && m.offPct < 5
   },
@@ -338,16 +409,39 @@ const LEVELS = [
     title: 'Nivel 2 · El término Kd (Derivativo)',
     concept: 'Con Kp alto en curvas cerradas el robot oscila (efecto resorte). Kd mira qué tan rápido cambia el error y frena esas oscilaciones como un amortiguador.',
     goal: 'Ajustá Kd para completar 1 vuelta en Chicanas con oscilación Δe < 0.050 y < 5% fuera de línea.',
-    tip: 'Pista: subí Kd entre 25 y 55 y mirá la barra D y la línea celeste e(t) en el osciloscopio.',
+    tip: 'Subí Kd entre 25 y 55 y mirá cómo se aplana la línea celeste e(t) y la barra D.',
+    fixedNote: 'Fijo en este nivel: Pista Chicanas · Ki = 0 · PWM base = 145',
+    allowCode: false,
+    controls: [
+      { id:'slKd', label:'Kd (Derivativo)', type:'range', min:0, max:120, step:1, unit:'', primary:true },
+      { id:'slKp', label:'Kp (Proporcional)', type:'range', min:100, max:600, step:5, unit:'', primary:false }
+    ],
+    criteria: [
+      { label:'Vueltas completadas', target:'≥ 1', actual: m => `${m.laps}`, ok: m => m.laps >= 1 },
+      { label:'Oscilación Δe', target:'< 0.050', actual: m => m.osc.toFixed(3), ok: m => m.ticks > 20 && m.osc < 0.050 },
+      { label:'Fuera de línea', target:'< 5%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 5 }
+    ],
     preset: { trackType:'chicane', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.02', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'145', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'460', slKi:'0', slKd:'0', codeBox: DEFAULT_CODE },
     check: (m) => m.laps >= 1 && m.osc < 0.050 && m.offPct < 5
   },
   {
     id: 3,
     title: 'Nivel 3 · El término Ki (Integral y motores reales)',
-    concept: 'En robots reales un motor suele ser más lento que el otro (aquí el izquierdo rinde -14%). Eso crea un desvío constante que solo Ki corrige acumulando el error.',
+    concept: 'En robots reales un motor suele rendir menos que el otro (aquí el izquierdo rinde -14%). Eso crea un desvío constante que solo Ki corrige acumulando el error.',
     goal: 'Subí Ki para compensar el desbalanceo (-14%) y completar 1 vuelta con error medio |ē| < 0.14 y < 3% fuera de línea.',
-    tip: 'Pista: probá Ki entre 2.5 y 8.0 y observá cómo sube la barra violeta I en vivo.',
+    tip: 'Probá Ki entre 2.5 y 8.0 y observá cómo sube la barra violeta I en vivo.',
+    fixedNote: 'Falla fija del nivel: Motor izquierdo -14% · Óvalo técnico',
+    allowCode: false,
+    controls: [
+      { id:'slKi', label:'Ki (Integral)', type:'range', min:0, max:10, step:0.1, unit:'', primary:true },
+      { id:'slKp', label:'Kp (Proporcional)', type:'range', min:100, max:500, step:5, unit:'', primary:false },
+      { id:'slKd', label:'Kd (Derivativo)', type:'range', min:0, max:80, step:1, unit:'', primary:false }
+    ],
+    criteria: [
+      { label:'Vueltas completadas', target:'≥ 1', actual: m => `${m.laps}`, ok: m => m.laps >= 1 },
+      { label:'Error medio |ē|', target:'< 0.14', actual: m => m.meanErr.toFixed(2), ok: m => m.ticks > 20 && m.meanErr < 0.14 },
+      { label:'Fuera de línea', target:'< 3%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 3 }
+    ],
     preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.01', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'140', vbatNom:'8.4', vbatDrop:'0', grip:'0.95', motorBias:'-14', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'210', slKi:'0', slKd:'24', codeBox: DEFAULT_CODE },
     check: (m) => m.laps >= 1 && m.meanErr < 0.14 && m.offPct < 3
   },
@@ -355,8 +449,21 @@ const LEVELS = [
     id: 4,
     title: 'Nivel 4 · Geometría, Chasis y Sensores QTR',
     concept: 'No todo es software: un chasis largo aumenta la inercia (τ_eff), pocos sensores QTR pierden resolución y un ruido alto con Kd excesivo satura el PWM.',
-    goal: 'Optimizá el hardware (chasis, cantidad/distancia QTR) y PID para completar 1 vuelta en Chicanas con PWM saturado < 25% y < 4% fuera de línea.',
-    tip: 'Pista: acortá el chasis (ej. 140×100 mm), pasá a 7 u 8 sensores QTR, acercá Dist. QTR a 70–95 mm y bajá un poco Kd.',
+    goal: 'Optimizá chasis, sensores QTR y Kd para completar 1 vuelta en Chicanas con PWM saturado < 25% y < 4% fuera de línea.',
+    tip: 'Acortá el chasis (ej. 140 mm), pasá a 7 u 8 sensores QTR, acercá Dist. QTR a 75–95 mm y bajá un poco Kd.',
+    fixedNote: 'Fijo en este nivel: Pista Chicanas · Ruido QTR = 0.09 · PWM base = 150',
+    allowCode: false,
+    controls: [
+      { id:'qtrCount', label:'Cantidad de sensores QTR', type:'select', options:[['5','5 sensores'],['7','7 sensores'],['8','8 sensores']], primary:true },
+      { id:'qtrDist', label:'Distancia QTR al eje (mm)', type:'range', min:40, max:170, step:5, unit:' mm', primary:true },
+      { id:'bodyLen', label:'Largo del chasis (mm)', type:'range', min:110, max:260, step:5, unit:' mm', primary:true },
+      { id:'slKd', label:'Kd (Derivativo)', type:'range', min:0, max:90, step:1, unit:'', primary:false }
+    ],
+    criteria: [
+      { label:'Vueltas completadas', target:'≥ 1', actual: m => `${m.laps}`, ok: m => m.laps >= 1 },
+      { label:'PWM saturado', target:'< 25%', actual: m => `${m.satPct.toFixed(0)}%`, ok: m => m.ticks > 20 && m.satPct < 25 },
+      { label:'Fuera de línea', target:'< 4%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 4 }
+    ],
     preset: { trackType:'chicane', qtrCount:'5', lineMm:'19', qtrPitch:'11', qtrNoise:'0.09', qtrDist:'155', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'245', bodyWid:'155', trackW:'95', basePwm:'150', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'360', slKi:'0.2', slKd:'65', codeBox: DEFAULT_CODE },
     check: (m) => m.laps >= 1 && m.satPct < 25 && m.offPct < 4
   },
@@ -364,8 +471,20 @@ const LEVELS = [
     id: 5,
     title: 'Nivel 5 · Velocidad Adaptativa por Código',
     concept: 'Un velocista rápido acelera al máximo en recta (|error| ≈ 0) y frena automáticamente en curva (|error| grande) para no derrapar por fuerza centrífuga.',
-    goal: 'Usá el código de velocidad adaptativa y subí PWM base para completar 1 vuelta en Circuito Velocidad en menos de 2.80 s (< 3% fuera de línea).',
-    tip: 'Pista: ya te cargamos el código con dynPwm. Subí PWM base a 195–225 y evitá que aparezcan marcas de derrape.',
+    goal: 'Usá el código de velocidad adaptativa y subí PWM base para bajar de 2.80 s en Circuito Velocidad (< 3% fuera de línea).',
+    tip: 'Subí PWM base a 195–225 y afiná el factor de frenado en el código (ej. 85 a 125) para evitar derrapes.',
+    fixedNote: 'Fijo en este nivel: Circuito Velocidad · 8 QTR · Chasis 150×105 mm',
+    allowCode: true,
+    controls: [
+      { id:'basePwm', label:'PWM base (velocidad en recta)', type:'range', min:120, max:255, step:5, unit:'', primary:true },
+      { id:'slKp', label:'Kp (Proporcional)', type:'range', min:150, max:500, step:5, unit:'', primary:false },
+      { id:'slKd', label:'Kd (Derivativo)', type:'range', min:10, max:80, step:1, unit:'', primary:false }
+    ],
+    criteria: [
+      { label:'Vueltas completadas', target:'≥ 1', actual: m => `${m.laps}`, ok: m => m.laps >= 1 },
+      { label:'Mejor vuelta', target:'< 2.80 s', actual: m => m.bestLap ? `${m.bestLap.toFixed(2)} s` : '--', ok: m => m.bestLap !== null && m.bestLap < 2.80 },
+      { label:'Fuera de línea', target:'< 3%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 3 }
+    ],
     preset: { trackType:'race', qtrCount:'8', lineMm:'19', qtrPitch:'7', qtrNoise:'0.02', qtrDist:'80', rpmMax:'1500', tauMs:'30', wheelR:'16', bodyLen:'150', bodyWid:'105', trackW:'95', basePwm:'195', vbatNom:'8.4', vbatDrop:'0.05', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'280', slKi:'0.3', slKd:'34', codeBox: ADAPTIVE_STARTER_CODE },
     check: (m) => m.laps >= 1 && m.bestLap !== null && m.bestLap < 2.80 && m.offPct < 3
   },
@@ -374,7 +493,21 @@ const LEVELS = [
     title: 'Nivel 6 · Desafío Pista LNR + Ghost',
     concept: 'Pista tipo Liga Nacional de Robótica con cruce a 90°, batería LiPo cayendo vuelta a vuelta y Ghost activo. ¡Dominá el cruce y batí tu propio récord!',
     goal: 'Completá 2 vueltas seguidas en la Pista LNR con mejor vuelta < 3.10 s y < 3% fuera de línea.',
-    tip: 'Pista: aprovechá RPM máx / PWM base altos en recta, frenado adaptativo en horquilla y chasis compacto.',
+    tip: 'Combiná PWM base alto, chasis compacto, código adaptativo y mirá tu Δ Ghost vuelta a vuelta.',
+    fixedNote: 'Fijo en este nivel: Pista LNR (cruce 90°) · Caída LiPo 0.15 V/vuelta',
+    allowCode: true,
+    controls: [
+      { id:'basePwm', label:'PWM base (recta)', type:'range', min:140, max:255, step:5, unit:'', primary:true },
+      { id:'rpmMax', label:'RPM máx. motores', type:'range', min:1200, max:2600, step:50, unit:' RPM', primary:true },
+      { id:'bodyLen', label:'Largo del chasis (mm)', type:'range', min:110, max:200, step:5, unit:' mm', primary:false },
+      { id:'slKp', label:'Kp (Proporcional)', type:'range', min:150, max:550, step:5, unit:'', primary:false },
+      { id:'slKd', label:'Kd (Derivativo)', type:'range', min:10, max:90, step:1, unit:'', primary:false }
+    ],
+    criteria: [
+      { label:'Vueltas seguidas', target:'≥ 2', actual: m => `${m.laps}`, ok: m => m.laps >= 2 },
+      { label:'Mejor vuelta', target:'< 3.10 s', actual: m => m.bestLap ? `${m.bestLap.toFixed(2)} s` : '--', ok: m => m.bestLap !== null && m.bestLap < 3.10 },
+      { label:'Fuera de línea', target:'< 3%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 3 }
+    ],
     preset: { trackType:'lnr', qtrCount:'8', lineMm:'19', qtrPitch:'7', qtrNoise:'0.03', qtrDist:'78', rpmMax:'1750', tauMs:'28', wheelR:'16', bodyLen:'145', bodyWid:'100', trackW:'95', basePwm:'210', vbatNom:'8.4', vbatDrop:'0.15', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'300', slKi:'0.4', slKd:'38', codeBox: ADAPTIVE_STARTER_CODE },
     check: (m) => m.laps >= 2 && m.bestLap !== null && m.bestLap < 3.10 && m.offPct < 3
   }
@@ -545,6 +678,7 @@ function compileUserCode() {
 function getMetrics() {
   const t = Math.max(stats.ticks, 1);
   return {
+    ticks: stats.ticks,
     laps,
     bestLap,
     offPct: (stats.lost / t) * 100,
@@ -553,6 +687,104 @@ function getMetrics() {
     osc: stats.dErrSum / t,
     meanErr: stats.absErrSum / t
   };
+}
+
+function updateGuidedCriteria() {
+  if (!activeLevelId) return;
+  const lvl = LEVELS.find(l => l.id === activeLevelId);
+  if (!lvl) return;
+  const m = getMetrics();
+  $('guidedCriteria').innerHTML = lvl.criteria.map(c => {
+    const pass = c.ok(m);
+    return `<tr>
+      <td style="color:#e2e8f0">${c.label}</td>
+      <td style="color:#bae6fd; font-weight:700;">${c.target}</td>
+      <td class="${pass ? 'crit-ok' : 'crit-wait'}">${c.actual(m)}</td>
+      <td style="text-align:right;">${pass ? '✅' : '⏳'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderGuidedPanel(lvl) {
+  $('tutOverview').style.display = 'none';
+  $('guidedBox').classList.add('show');
+  $('guidedTitle').textContent = lvl.title;
+  $('guidedConcept').textContent = lvl.concept;
+  $('guidedTip').textContent = '💡 ' + lvl.tip;
+  if (lvl.fixedNote) {
+    $('guidedFixed').style.display = 'block';
+    $('guidedFixed').textContent = '🔒 ' + lvl.fixedNote;
+  } else {
+    $('guidedFixed').style.display = 'none';
+  }
+  const alreadyDone = completedLevels.has(lvl.id);
+  $('guidedBadge').textContent = alreadyDone ? '✓ Superado' : 'En curso';
+  $('guidedBadge').style.background = alreadyDone ? 'rgba(34,197,94,0.18)' : 'rgba(56,189,248,0.18)';
+  $('guidedBadge').style.color = alreadyDone ? '#86efac' : '#38bdf8';
+  $('guidedGoalCard').className = 'guided-card';
+  $('guidedPassBar').style.display = 'none';
+
+  // Renderizar SOLO los controles habilitados para este nivel
+  const wrap = $('guidedControls');
+  wrap.innerHTML = '';
+  lvl.controls.forEach(c => {
+    const src = $(c.id);
+    const curVal = src ? src.value : '';
+    const div = document.createElement('div');
+    div.className = 'guided-ctrl' + (c.primary ? ' primary' : '');
+    if (c.type === 'select') {
+      const opts = c.options.map(([v, txt]) => `<option value="${v}" ${v == curVal ? 'selected' : ''}>${txt}</option>`).join('');
+      div.innerHTML = `
+        <div class="guided-ctrl-top">
+          <span>${c.label} ${c.primary ? '<span class="guided-tag">Clave</span>' : ''}</span>
+          <b id="gval_${c.id}">${curVal}</b>
+        </div>
+        <select id="gctrl_${c.id}">${opts}</select>
+      `;
+      wrap.appendChild(div);
+      const sel = div.querySelector('select');
+      sel.onchange = () => {
+        src.value = sel.value;
+        $('gval_' + c.id).textContent = sel.value;
+        readQTR(); updateDiagnostics();
+      };
+    } else {
+      div.innerHTML = `
+        <div class="guided-ctrl-top">
+          <span>${c.label} ${c.primary ? '<span class="guided-tag">Clave</span>' : ''}</span>
+          <b id="gval_${c.id}">${curVal}${c.unit || ''}</b>
+        </div>
+        <input id="gctrl_${c.id}" type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${curVal}">
+      `;
+      wrap.appendChild(div);
+      const inp = div.querySelector('input');
+      inp.oninput = () => {
+        src.value = inp.value;
+        $('gval_' + c.id).textContent = inp.value + (c.unit || '');
+        if (c.id === 'slKp') $('vKp').textContent = inp.value;
+        if (c.id === 'slKi') $('vKi').textContent = inp.value;
+        if (c.id === 'slKd') $('vKd').textContent = inp.value;
+        if (c.id === 'qtrDist' || c.id === 'bodyLen') readQTR();
+        updateDiagnostics();
+      };
+    }
+  });
+
+  if (lvl.allowCode) {
+    $('guidedCodeWrap').style.display = 'flex';
+    $('guidedCodeBox').value = $('codeBox').value;
+  } else {
+    $('guidedCodeWrap').style.display = 'none';
+  }
+  updateGuidedCriteria();
+}
+
+function exitGuidedPanel() {
+  activeLevelId = null;
+  $('guidedBox').classList.remove('show');
+  $('tutOverview').style.display = 'flex';
+  $('missionBar').className = 'mission-bar';
+  renderLevels();
 }
 
 function renderLevels() {
@@ -572,9 +804,8 @@ function renderLevels() {
         </div>
         <div class="lvl-desc">${l.concept}</div>
         <div class="lvl-goal"><b>Objetivo:</b> ${l.goal}</div>
-        <div class="lvl-tip">💡 ${l.tip}</div>
         <div class="btns" style="margin-top:2px;">
-          <button class="act" data-load-lvl="${l.id}">Cargar Nivel ${l.id}</button>
+          <button class="act" data-load-lvl="${l.id}">Empezar Nivel ${l.id}</button>
         </div>
       </div>
     `;
@@ -590,13 +821,10 @@ function loadLevel(id) {
   if (!lvl) return;
   activeLevelId = id;
   applyPreset(lvl.preset);
-  $('missionBar').className = 'mission-bar show';
-  $('missionTitle').textContent = lvl.title;
-  $('missionState').textContent = completedLevels.has(id) ? '✓ Ya superado' : 'En curso';
-  $('missionText').textContent = lvl.goal;
-  $('missionNextWrap').style.display = 'none';
+  $('missionBar').className = 'mission-bar';
   renderLevels();
-  switchTab('sim');
+  renderGuidedPanel(lvl);
+  switchTab('tut');
 }
 
 function checkActiveLevel() {
@@ -604,12 +832,16 @@ function checkActiveLevel() {
   const lvl = LEVELS.find(l => l.id === activeLevelId);
   if (!lvl) return;
   const m = getMetrics();
+  updateGuidedCriteria();
   if (lvl.check(m)) {
     completedLevels.add(lvl.id);
     localStorage.setItem('miiot_pid_lvls', JSON.stringify([...completedLevels]));
-    $('missionBar').className = 'mission-bar show passed';
-    $('missionState').textContent = '✅ ¡NIVEL SUPERADO!';
-    $('missionNextWrap').style.display = lvl.id < LEVELS.length ? 'flex' : 'none';
+    $('guidedBadge').textContent = '✅ ¡SUPERADO!';
+    $('guidedBadge').style.background = 'rgba(34,197,94,0.22)';
+    $('guidedBadge').style.color = '#86efac';
+    $('guidedGoalCard').className = 'guided-card passed';
+    $('guidedPassBar').style.display = 'flex';
+    $('btnGuidedNext').textContent = lvl.id < LEVELS.length ? `🎉 ¡Nivel ${lvl.id} superado! Ir al Nivel ${lvl.id + 1} →` : '🏆 ¡Curso PID completado! Volver a niveles';
     renderLevels();
   }
 }
@@ -664,7 +896,7 @@ function resetSim() {
   $('qtrLost').textContent = ''; $('codeErr').style.display = 'none';
   updatePidBars(0, 0, 0);
   syncRunButton();
-  readQTR(); updateDiagnostics();
+  readQTR(); updateDiagnostics(); updateGuidedCriteria();
 }
 
 function readQTR() {
@@ -818,6 +1050,7 @@ function stepPhysics(dt) {
   $('st').textContent = qtr.lost ? 'SIN LÍNEA' : 'CORRIENDO'; $('st').className = qtr.lost ? 'err' : 'ok';
   $('driftPill').classList.toggle('show', isDrifting);
   if (stats.ticks % 2 === 0) updatePidBars(pidTerms.p, pidTerms.i, pidTerms.d);
+  if (stats.ticks % 10 === 0) updateGuidedCriteria();
   if (stats.ticks % 12 === 0) updateDiagnostics();
 }
 
@@ -943,6 +1176,15 @@ function switchTab(name) {
 $('tabTut').onclick = () => switchTab('tut');
 $('tabSim').onclick = () => switchTab('sim');
 $('tabEdu').onclick = () => switchTab('edu');
+$('btnBackLevels').onclick = exitGuidedPanel;
+$('btnGuidedNext').onclick = () => {
+  if (activeLevelId && activeLevelId < LEVELS.length) loadLevel(activeLevelId + 1);
+  else exitGuidedPanel();
+};
+$('btnGuidedApply').onclick = () => {
+  $('codeBox').value = $('guidedCodeBox').value;
+  compileUserCode();
+};
 $('btnNextLvl').onclick = () => { if (activeLevelId && activeLevelId < LEVELS.length) loadLevel(activeLevelId + 1); };
 $('btnRestoreCode').onclick = () => { $('codeBox').value = DEFAULT_CODE; compileUserCode(); };
 
@@ -1017,9 +1259,16 @@ function toggleRun() {
   if (!running && simTime > 0) { $('st').textContent = 'PAUSADO'; $('st').className = 'warn'; }
 }
 
+function applyCurrentCode() {
+  if ($('guidedBox').classList.contains('show') && $('guidedCodeWrap').style.display !== 'none') {
+    $('codeBox').value = $('guidedCodeBox').value;
+  }
+  compileUserCode();
+}
+
 $('btnRun').onclick = toggleRun;
 $('btnReset').onclick = () => { running = false; resetSim(); };
-$('btnApply').onclick = compileUserCode;
+$('btnApply').onclick = applyCurrentCode;
 $('trackType').onchange = resetSim;
 $('trackGap').onchange = () => { buildTrack(); readQTR(); updateDiagnostics(); };
 $('deadSensor').onchange = () => { readQTR(); updateDiagnostics(); };
@@ -1030,7 +1279,7 @@ $('vbatNom').onchange = () => { if (!running && simTime === 0) resetSim(); };
 // Atajos de teclado
 document.addEventListener('keydown', (e) => {
   const tag = document.activeElement.tagName;
-  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); compileUserCode(); return; }
+  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); applyCurrentCode(); return; }
   if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
   if (e.code === 'Space') { e.preventDefault(); toggleRun(); }
   else if (e.key.toLowerCase() === 'r') { running = false; resetSim(); }
@@ -1039,7 +1288,10 @@ document.addEventListener('keydown', (e) => {
 
 syncGhostButton();
 renderLevels();
-compileUserCode(); resetSim(); requestAnimationFrame(loop);
+compileUserCode(); resetSim();
+const hashLvl = /^#nivel=(\d+)$/.exec(location.hash);
+if (hashLvl) loadLevel(Number(hashLvl[1]));
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
