@@ -185,7 +185,7 @@
       <div class="tut-progress">
         <div class="tut-prog-top">
           <span>Progreso del Curso PID</span>
-          <span id="tutCount" style="color:var(--acc)">0 / 6 niveles</span>
+          <span id="tutCount" style="color:var(--acc)">0 / 7 niveles</span>
         </div>
         <div class="prog-track"><div id="tutFill" class="prog-fill"></div></div>
         <div style="font-size:11px; color:#94a3b8;">
@@ -223,7 +223,13 @@
       </div>
 
       <div class="guided-card highlight">
-        <h3 style="margin-top:0; color:#38bdf8; border-color:#1e3a5f;">Lo que podés cambiar en este nivel</h3>
+        <h3 style="margin-top:0; color:#38bdf8; border-color:#1e3a5f;">
+          <span>Lo que podés cambiar en este nivel</span>
+          <button id="btnShowSolution" class="sec mini-btn" title="Carga una sintonía que supera el nivel para ver cómo se comporta">💡 Ver solución</button>
+        </h3>
+        <div id="guidedSolutionNote" style="display:none; font-size:10.8px; color:#fde68a; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-radius:4px; padding:5px 7px;">
+          💡 Solución sugerida cargada. Tocá <b>▶ Iniciar</b> para ver cómo se comporta en el osciloscopio y barras P/I/D.
+        </div>
         <div id="guidedControls" style="display:flex; flex-direction:column; gap:7px;"></div>
         <div id="guidedCodeWrap" style="display:none; flex-direction:column; gap:5px;">
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#bae6fd; font-weight:700;">
@@ -385,6 +391,23 @@ return {
   pwmR: clamp(dynPwm + u, -180, 255)
 };`;
 
+const FAULT_STARTER_CODE = `// Nivel 7: Cuando se corta la línea (|error| > 1.05), evitá girar brusco
+state.integral = clamp(state.integral + error * dt, -0.4, 0.4);
+const deriv = (error - lastError) / Math.max(dt, 1e-4);
+
+// Si se pierde la línea en un corte recto, bajá velocidad y reducí el giro:
+if (Math.abs(error) > 1.05) {
+  const safePwm = clamp(basePwm * 0.75, 80, 160);
+  const softTurn = Math.sign(error) * 35;
+  return { pwmL: safePwm - softTurn, pwmR: safePwm + softTurn };
+}
+
+const u = kp * error + ki * state.integral + kd * deriv;
+return {
+  pwmL: clamp(basePwm - u, -150, 255),
+  pwmR: clamp(basePwm + u, -150, 255)
+};`;
+
 const LEVELS = [
   {
     id: 1,
@@ -402,6 +425,7 @@ const LEVELS = [
       { label:'Fuera de línea', target:'< 5%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 5 }
     ],
     preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'135', vbatNom:'8.4', vbatDrop:'0', grip:'0.95', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'45', slKi:'0', slKd:'0', codeBox: DEFAULT_CODE },
+    solution: { slKp:'240' },
     check: (m) => m.laps >= 1 && m.offPct < 5
   },
   {
@@ -422,6 +446,7 @@ const LEVELS = [
       { label:'Fuera de línea', target:'< 5%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 5 }
     ],
     preset: { trackType:'chicane', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.02', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'145', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'460', slKi:'0', slKd:'0', codeBox: DEFAULT_CODE },
+    solution: { slKp:'310', slKd:'38' },
     check: (m) => m.laps >= 1 && m.osc < 0.050 && m.offPct < 5
   },
   {
@@ -443,6 +468,7 @@ const LEVELS = [
       { label:'Fuera de línea', target:'< 3%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 3 }
     ],
     preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.01', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'140', vbatNom:'8.4', vbatDrop:'0', grip:'0.95', motorBias:'-14', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'210', slKi:'0', slKd:'24', codeBox: DEFAULT_CODE },
+    solution: { slKp:'260', slKi:'6.0', slKd:'28' },
     check: (m) => m.laps >= 1 && m.meanErr < 0.14 && m.offPct < 3
   },
   {
@@ -465,6 +491,7 @@ const LEVELS = [
       { label:'Fuera de línea', target:'< 4%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 4 }
     ],
     preset: { trackType:'chicane', qtrCount:'5', lineMm:'19', qtrPitch:'11', qtrNoise:'0.09', qtrDist:'155', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'245', bodyWid:'155', trackW:'95', basePwm:'150', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'360', slKi:'0.2', slKd:'65', codeBox: DEFAULT_CODE },
+    solution: { qtrCount:'8', qtrDist:'80', bodyLen:'145', slKd:'28' },
     check: (m) => m.laps >= 1 && m.satPct < 25 && m.offPct < 4
   },
   {
@@ -486,6 +513,7 @@ const LEVELS = [
       { label:'Fuera de línea', target:'< 3%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 3 }
     ],
     preset: { trackType:'race', qtrCount:'8', lineMm:'19', qtrPitch:'7', qtrNoise:'0.02', qtrDist:'80', rpmMax:'1500', tauMs:'30', wheelR:'16', bodyLen:'150', bodyWid:'105', trackW:'95', basePwm:'195', vbatNom:'8.4', vbatDrop:'0.05', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'280', slKi:'0.3', slKd:'34', codeBox: ADAPTIVE_STARTER_CODE },
+    solution: { basePwm:'225', slKp:'310', slKd:'38', codeBox: ADAPTIVE_STARTER_CODE },
     check: (m) => m.laps >= 1 && m.bestLap !== null && m.bestLap < 2.80 && m.offPct < 3
   },
   {
@@ -509,7 +537,30 @@ const LEVELS = [
       { label:'Fuera de línea', target:'< 3%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 3 }
     ],
     preset: { trackType:'lnr', qtrCount:'8', lineMm:'19', qtrPitch:'7', qtrNoise:'0.03', qtrDist:'78', rpmMax:'1750', tauMs:'28', wheelR:'16', bodyLen:'145', bodyWid:'100', trackW:'95', basePwm:'210', vbatNom:'8.4', vbatDrop:'0.15', grip:'0.92', motorBias:'0', deadSensor:'none', trackGap:'0', inertiaMode:'on', slKp:'300', slKi:'0.4', slKd:'38', codeBox: ADAPTIVE_STARTER_CODE },
+    solution: { basePwm:'230', rpmMax:'2100', bodyLen:'135', slKp:'320', slKd:'42', codeBox: ADAPTIVE_STARTER_CODE },
     check: (m) => m.laps >= 2 && m.bestLap !== null && m.bestLap < 3.10 && m.offPct < 3
+  },
+  {
+    id: 7,
+    title: 'Nivel 7 · Fallas reales y corte en pista',
+    concept: 'En torneo real la cinta puede cortarse o quemarse un sensor QTR. Si el PID reacciona a máxima potencia al perder la línea, el robot pega un volantazo y se sale.',
+    goal: 'Superá 1 vuelta con un corte de 65 mm en la pista y el sensor QTR #1 quemado, con < 12% fuera de línea y Δe < 0.065.',
+    tip: 'Bajá PWM base y Kp, o agregá un if (Math.abs(error) > 1.05) en el código para cruzar el corte suave sin pegar un volantazo.',
+    fixedNote: 'Fallas fijas del nivel: Corte 65 mm en pista · QTR #1 quemado · Óvalo técnico',
+    allowCode: true,
+    controls: [
+      { id:'basePwm', label:'PWM base', type:'range', min:90, max:200, step:5, unit:'', primary:true },
+      { id:'slKp', label:'Kp (Proporcional)', type:'range', min:120, max:450, step:5, unit:'', primary:false },
+      { id:'slKd', label:'Kd (Derivativo)', type:'range', min:10, max:80, step:1, unit:'', primary:false }
+    ],
+    criteria: [
+      { label:'Vueltas completadas', target:'≥ 1', actual: m => `${m.laps}`, ok: m => m.laps >= 1 },
+      { label:'Fuera de línea (incl. corte)', target:'< 12%', actual: m => `${m.offPct.toFixed(1)}%`, ok: m => m.ticks > 20 && m.offPct < 12 },
+      { label:'Oscilación Δe', target:'< 0.065', actual: m => m.osc.toFixed(3), ok: m => m.ticks > 20 && m.osc < 0.065 }
+    ],
+    preset: { trackType:'oval', qtrCount:'7', lineMm:'19', qtrPitch:'8', qtrNoise:'0.02', qtrDist:'85', rpmMax:'1500', tauMs:'35', wheelR:'16', bodyLen:'165', bodyWid:'110', trackW:'95', basePwm:'185', vbatNom:'8.4', vbatDrop:'0', grip:'0.92', motorBias:'0', deadSensor:'0', trackGap:'65', inertiaMode:'on', slKp:'420', slKi:'0.2', slKd:'12', codeBox: DEFAULT_CODE },
+    solution: { basePwm:'135', slKp:'240', slKd:'34', codeBox: FAULT_STARTER_CODE },
+    check: (m) => m.laps >= 1 && m.offPct < 12 && m.osc < 0.065
   }
 ];
 
@@ -723,6 +774,7 @@ function renderGuidedPanel(lvl) {
   $('guidedBadge').style.color = alreadyDone ? '#86efac' : '#38bdf8';
   $('guidedGoalCard').className = 'guided-card';
   $('guidedPassBar').style.display = 'none';
+  $('guidedSolutionNote').style.display = 'none';
 
   // Renderizar SOLO los controles habilitados para este nivel
   const wrap = $('guidedControls');
@@ -1184,6 +1236,18 @@ $('btnGuidedNext').onclick = () => {
 $('btnGuidedApply').onclick = () => {
   $('codeBox').value = $('guidedCodeBox').value;
   compileUserCode();
+};
+$('btnShowSolution').onclick = () => {
+  if (!activeLevelId) return;
+  const lvl = LEVELS.find(l => l.id === activeLevelId);
+  if (!lvl || !lvl.solution) return;
+  Object.keys(lvl.solution).forEach(k => { if ($(k)) $(k).value = lvl.solution[k]; });
+  $('vKp').textContent = $('slKp').value; $('vKi').textContent = $('slKi').value; $('vKd').textContent = $('slKd').value;
+  running = false;
+  compileUserCode();
+  resetSim();
+  renderGuidedPanel(lvl);
+  $('guidedSolutionNote').style.display = 'block';
 };
 $('btnNextLvl').onclick = () => { if (activeLevelId && activeLevelId < LEVELS.length) loadLevel(activeLevelId + 1); };
 $('btnRestoreCode').onclick = () => { $('codeBox').value = DEFAULT_CODE; compileUserCode(); };
