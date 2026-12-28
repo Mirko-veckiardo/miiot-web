@@ -164,6 +164,20 @@ window.SITE_DATA = {
    * ========================================================================== */
   roboticsResources: [
     {
+      id: "res-simulador-velocista",
+      category: "programas",
+      categoryLabel: "Simulador Interactivo",
+      title: "Simulador Educativo de Velocista PID / QTR",
+      format: "Web App · HTML5 Canvas · Tiempo Real",
+      image: "assets/media/robotica/02_velocista_en_pista.jpg",
+      description:
+        "Simulador online en tiempo real con 3 circuitos, barra de sensores QTR configurable, física diferencial acoplada al chasis, caída de batería LiPo, osciloscopio e(t)/u(t), código PID editable, 3 laboratorios de clase y exportación CSV/JSON.",
+      status: "ready",
+      isLink: true,
+      downloadLabel: "Abrir Simulador Online",
+      url: "simulador/"
+    },
+    {
       id: "res-pista-velocista-lnr",
       category: "pistas",
       categoryLabel: "Pistas · Corte Láser",

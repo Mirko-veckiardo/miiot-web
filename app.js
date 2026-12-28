@@ -9,8 +9,8 @@
 
   /* ---------- Navegación por pestañas + hash URL ---------- */
   function activateTab(tabId, updateHash = true) {
-    const valid = ["sobre-mi", "proyectos", "robotica"];
-    const target = valid.includes(tabId) ? tabId : "sobre-mi";
+    const valid = ["inicio", "proyectos", "robotica", "sobre-mi"];
+    const target = valid.includes(tabId) ? tabId : "inicio";
 
     tabBtns.forEach((btn) => {
       const isMatch = btn.dataset.tab === target;
@@ -256,9 +256,10 @@
           ? `<button class="btn btn-ghost btn-sm" data-res-guide="${r.id}">Ver guía de armado</button>`
           : "";
 
+        const isExternalPage = r.isLink === true;
         const actionHtml = isReady
           ? `<div class="res-actions">
-               <a class="btn btn-primary btn-sm" href="${r.url}" download>${r.downloadLabel || "Descargar recurso"} ↓</a>
+               <a class="btn btn-primary btn-sm" href="${r.url}" ${isExternalPage ? "" : "download"}>${r.downloadLabel || "Descargar recurso"}${isExternalPage ? " →" : " ↓"}</a>
                ${guideBtnHtml}
              </div>`
           : `<div class="res-actions"><span class="res-status-soon">Próximamente</span></div>`;

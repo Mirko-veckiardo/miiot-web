@@ -24,7 +24,7 @@
   <!-- ==================== NAVBAR ==================== -->
   <header class="navbar">
     <div class="container nav-inner">
-      <a href="#sobre-mi" class="brand" data-goto-tab="sobre-mi">
+      <a href="#inicio" class="brand" data-goto-tab="inicio">
         <div class="brand-mark">MV</div>
         <div class="brand-text">
           <span class="brand-name">Mirko Veckiardo</span>
@@ -33,21 +33,78 @@
       </a>
 
       <nav class="nav-tabs" role="tablist" aria-label="Secciones del sitio">
-        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="sobre-mi">Sobre mí &amp; CV</button>
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="inicio">Inicio</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="proyectos">Proyectos</button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="robotica">Recursos de Robótica</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="robotica">Robótica</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="sobre-mi">Sobre mí &amp; CV</button>
       </nav>
 
       <div class="nav-actions">
-        <a class="btn btn-primary btn-sm" href="assets/CV_Mirko_Veckiardo_2026.pdf" target="_blank" rel="noopener">Descargar CV (PDF)</a>
+        <a class="btn btn-primary btn-sm" href="simulador/">▶ Simulador PID</a>
       </div>
     </div>
   </header>
 
   <main class="container">
 
+    <!-- ==================== TAB 0: INICIO (MENÚ PRINCIPAL) ==================== -->
+    <section id="tab-inicio" class="tab-panel active" role="tabpanel">
+      <div class="home-hero">
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          miiot.com.ar · Ingeniería Electrónica, IoT &amp; Robótica
+        </div>
+        <h1>Sistemas Embebidos, IoT y Robótica</h1>
+        <p class="home-lead">
+          Espacio técnico de <strong>Mirko Veckiardo</strong> (Ingeniero Electrónico — UTN FRBA): proyectos de hardware y firmware en C/C++, simulador interactivo de velocistas PID, planos descargables para corte láser y currículum profesional.
+        </p>
+      </div>
+
+      <div class="hub-grid">
+        <button class="hub-card" data-goto-tab="proyectos" type="button">
+          <div class="hub-top">
+            <span class="hub-icon">⚡</span>
+            <span class="hub-badge">4 proyectos</span>
+          </div>
+          <h2 class="hub-title">Proyectos de Ingeniería</h2>
+          <p class="hub-desc">Terminal autónoma RFID, asistente de voz con IA (Juan Carlo Bot), sistema IoT frigorífico MIIOT y robots de competencia con fotos y videos reales.</p>
+          <span class="hub-cta">Explorar proyectos →</span>
+        </button>
+
+        <a class="hub-card hub-card-featured" href="simulador/">
+          <div class="hub-top">
+            <span class="hub-icon">🏎️</span>
+            <span class="hub-badge hub-badge-live">Interactivo · Nuevo</span>
+          </div>
+          <h2 class="hub-title">Simulador Velocista PID / QTR</h2>
+          <p class="hub-desc">Probá tu código PID en tiempo real sobre 3 pistas, sensores QTR configurables, física diferencial, batería LiPo, osciloscopio y diagnóstico para clase.</p>
+          <span class="hub-cta">Abrir simulador →</span>
+        </a>
+
+        <button class="hub-card" data-goto-tab="robotica" type="button">
+          <div class="hub-top">
+            <span class="hub-icon">🤖</span>
+            <span class="hub-badge">Descargas DXF</span>
+          </div>
+          <h2 class="hub-title">Recursos de Robótica</h2>
+          <p class="hub-desc">Planos gratuitos listos para corte láser en MDF (Pista Velocista LNR en 8 con puente y Pista de Laberinto ORT), guías de armado, firmwares y diseños 3D.</p>
+          <span class="hub-cta">Ir a recursos →</span>
+        </button>
+
+        <button class="hub-card" data-goto-tab="sobre-mi" type="button">
+          <div class="hub-top">
+            <span class="hub-icon">📄</span>
+            <span class="hub-badge">Perfil &amp; PDF</span>
+          </div>
+          <h2 class="hub-title">Sobre mí &amp; CV</h2>
+          <p class="hub-desc">Experiencia profesional, stack técnico en C/C++, ESP32/ESP-IDF, IoT, SQL/MariaDB, Python y AWS, formación académica y descarga directa del CV en PDF.</p>
+          <span class="hub-cta">Ver perfil y CV →</span>
+        </button>
+      </div>
+    </section>
+
     <!-- ==================== TAB 1: SOBRE MÍ & CV ==================== -->
-    <section id="tab-sobre-mi" class="tab-panel active" role="tabpanel">
+    <section id="tab-sobre-mi" class="tab-panel" role="tabpanel">
       <div class="hero">
         <div class="status-pill">
           <span class="status-dot"></span>

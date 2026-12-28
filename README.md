@@ -8,7 +8,8 @@ Ingeniero Electrónico (**UTN FRBA**) especializado en **Sistemas Embebidos, Fir
 
 ## Qué vas a encontrar en [miiot.com.ar](https://miiot.com.ar)
 
-- **Sobre mí & CV ([miiot.com.ar/#sobre-mi](https://miiot.com.ar/#sobre-mi)):** perfil profesional, stack técnico (`C/C++`, `ESP32 / ESP32-S3`, `ESP-IDF`, `FreeRTOS`, `MQTT`, `LoRa`, `BLE`, `SQL / MariaDB`, `Python`, `AWS`, `KiCad`, `Fusion 360`) y descarga directa del CV en PDF.
+- **Simulador Velocista PID / QTR ([miiot.com.ar/simulador/](https://miiot.com.ar/simulador/)):** simulador educativo interactivo en tiempo real con 3 circuitos, sensores QTR, física diferencial, batería LiPo, osciloscopio `e(t)`/`u(t)` y código PID editable.
+- **Sobre mí & CV ([miiot.com.ar/#sobre-mi](https://miiot.com.ar/#sobre-mi)):** perfil profesional, stack técnico (`C/C++`, `ESP32 / ESP-IDF`, `FreeRTOS`, `MQTT`, `LoRa`, `BLE`, `SQL / MariaDB`, `Python`, `AWS`, `KiCad`, `Fusion 360`) y descarga directa del CV en PDF.
 - **Proyectos con fotos y videos ([miiot.com.ar/#proyectos](https://miiot.com.ar/#proyectos)):**
   - **Terminal Autónoma Dispenser RFID** *(Producción · ESP32-S3, ESP-IDF, FreeRTOS, BLE, Cloud OTA, Fusion 360)*.
   - **Juan Carlo Bot** *(Asistente de voz embebido con IA en tiempo real · ESP32-S3 Dual-Core, I2S, ESP-SR, WebSockets TLS, Python)*.

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador Velocista PID / QTR — miiot.com.ar</title>
+<meta name="description" content="Simulador educativo interactivo de robot velocista seguidor de línea con sensores QTR, física diferencial, osciloscopio en vivo y código PID editable." />
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+<style>
+  :root { --bg:#0f172a; --panel:#1e293b; --txt:#e2e8f0; --acc:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+  * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--txt); display:grid; grid-template-columns:1fr minmax(310px, 385px); height:100vh; overflow:hidden; }
+  .stage { display:flex; flex-direction:column; padding:8px; gap:8px; min-width:0; min-height:0; overflow:hidden; }
+  .hud { display:flex; gap:10px 14px; font-size:12px; background:var(--panel); padding:7px 12px; border-radius:6px; flex-wrap:wrap; align-items:center; flex-shrink:0; border:1px solid #334155; }
+  .hud b { color:var(--acc); font-variant-numeric:tabular-nums; }
+  .hud b.ok { color:var(--ok); }
+  .hud b.warn { color:var(--warn); }
+  .hud b.err { color:var(--err); }
+  .back-link { color:#06202a; background:var(--acc); text-decoration:none; font-weight:700; padding:3px 9px; border-radius:5px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px; }
+  .back-link:hover { filter:brightness(1.08); }
+  #trackCanvas { flex:1; min-height:0; width:100%; height:auto; max-height:calc(100vh - 190px); aspect-ratio:16/9; object-fit:contain; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
+  #scopeCanvas { height:110px; width:100%; flex-shrink:0; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
+  .side { background:var(--panel); border-left:1px solid #334155; padding:10px 12px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; font-size:12px; }
+  .tabs { display:flex; gap:4px; }
+  .tab { flex:1; background:#0f172a; color:#94a3b8; border:1px solid #334155; border-radius:5px; padding:6px; font-weight:700; cursor:pointer; font-size:11.5px; }
+  .tab.active { background:var(--acc); color:#06202a; border-color:var(--acc); }
+  .pane { display:none; flex-direction:column; gap:8px; }
+  .pane.active { display:flex; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px; }
+  label { display:flex; flex-direction:column; gap:2px; color:#94a3b8; font-size:11px; }
+  input, select { background:#0f172a; color:var(--txt); border:1px solid #475569; border-radius:4px; padding:4px 6px; font-size:12px; width:100%; }
+  textarea { width:100%; height:145px; background:#090d16; color:#a5f3fc; border:1px solid #475569; border-radius:6px; padding:8px; font-family:ui-monospace,Consolas,monospace; font-size:11.5px; resize:vertical; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  button.act { background:var(--acc); color:#06202a; border:0; border-radius:5px; padding:6px 10px; font-weight:700; cursor:pointer; font-size:11.5px; }
+  button.sec { background:#334155; color:var(--txt); border:0; border-radius:5px; padding:6px 10px; font-weight:700; cursor:pointer; font-size:11.5px; }
+  button.ok { background:var(--ok); color:#052e16; border:0; border-radius:5px; padding:6px 10px; font-weight:700; cursor:pointer; font-size:11.5px; }
+  button:hover { filter:brightness(1.08); }
+  .errbox { color:#fca5a5; background:#450a0a; padding:6px 8px; border-radius:5px; display:none; white-space:pre-wrap; font-size:11px; border:1px solid #991b1b; }
+  h3 { margin:3px 0 1px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:#cbd5e1; border-bottom:1px solid #334155; padding-bottom:2px; display:flex; justify-content:space-between; }
+  .qtr-bars { display:flex; gap:3px; height:18px; align-items:flex-end; background:#0f172a; padding:3px; border-radius:4px; border:1px solid #334155; }
+  .qtr-bar { flex:1; background:#38bdf8; min-height:2px; border-radius:2px 2px 0 0; }
+  .card { background:#0f172a; border:1px solid #334155; border-radius:6px; padding:8px; display:flex; flex-direction:column; gap:5px; }
+  .diag-item { display:grid; grid-template-columns:22px 1fr; gap:6px; align-items:start; padding:5px 0; border-bottom:1px solid #1e293b; }
+  .diag-item:last-child { border-bottom:0; }
+  .mono { font-family:ui-monospace,Consolas,monospace; background:#090d16; padding:6px; border-radius:4px; font-size:10.5px; color:#bae6fd; line-height:1.45; }
+  .kpi-row { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; text-align:center; }
+  .kpi { background:#1e293b; border-radius:4px; padding:5px; }
+  .kpi b { display:block; font-size:13px; color:var(--acc); }
+  .kpi span { font-size:10px; color:#94a3b8; }
+  @media (max-width: 900px) {
+    body { grid-template-columns:1fr; height:auto; overflow:auto; }
+    #trackCanvas { max-height:58vh; }
+    .side { border-left:0; border-top:1px solid #334155; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="hud">
+    <a class="back-link" href="../#inicio">← miiot.com.ar</a>
+    <span>Estado: <b id="st">LISTO</b></span>
+    <span>Vuelta: <b id="lapCur">0.00s</b></span>
+    <span>Mejor: <b id="lapBest" class="ok">--</b></span>
+    <span>Vueltas: <b id="lapCount">0</b></span>
+    <span>e(t): <b id="errVal">0.00</b></span>
+    <span>Vbat: <b id="vbatVal">8.40V</b></span>
+    <span>PWM L/R: <b id="pwmVal">0 / 0</b></span>
+    <span>Vel: <b id="spdVal">0.00 m/s</b></span>
+  </div>
+  <canvas id="trackCanvas" width="960" height="540"></canvas>
+  <canvas id="scopeCanvas" width="960" height="110"></canvas>
+</div>
+
+<div class="side">
+  <div class="btns">
+    <button id="btnRun" class="act">▶ Iniciar</button>
+    <button id="btnReset" class="sec">↺ Reset</button>
+    <button id="btnApply" class="ok">Aplicar Código</button>
+  </div>
+  <div class="tabs">
+    <button id="tabSim" class="tab active">Simulador</button>
+    <button id="tabEdu" class="tab">Diagnóstico / Clase</button>
+  </div>
+  <div id="codeErr" class="errbox"></div>
+
+  <div id="paneSim" class="pane active">
+    <div class="btns">
+      <button id="btnExport" class="sec">Exportar JSON</button>
+      <button id="btnImport" class="sec">Importar JSON</button>
+      <button id="btnCsv" class="sec">Bajar CSV</button>
+      <input id="fileImport" type="file" accept=".json" style="display:none">
+    </div>
+
+    <h3>Pista y Sensores QTR <span id="qtrLost" style="color:#ef4444"></span></h3>
+    <div id="qtrBars" class="qtr-bars"></div>
+    <div class="grid2">
+      <label>Pista
+        <select id="trackType">
+          <option value="oval">Óvalo técnico</option>
+          <option value="chicane">Chicanas + horquilla</option>
+          <option value="race">Circuito velocidad</option>
+        </select>
+      </label>
+      <label>Sensores QTR
+        <select id="qtrCount">
+          <option value="5">5 sensores</option>
+          <option value="7" selected>7 sensores</option>
+          <option value="8">8 sensores</option>
+        </select>
+      </label>
+      <label>Ancho línea (mm)<input id="lineMm" type="number" value="19" min="10" max="40"></label>
+      <label>Sep. QTR (mm)<input id="qtrPitch" type="number" value="8" min="4" max="16"></label>
+      <label>Ruido QTR (0-0.25)<input id="qtrNoise" type="number" value="0.03" step="0.01" min="0" max="0.25"></label>
+      <label>Dist. QTR (mm)<input id="qtrDist" type="number" value="85" min="20" max="200"></label>
+    </div>
+
+    <h3>Motor, Chasis y Batería LiPo</h3>
+    <div class="grid3">
+      <label>RPM máx.<input id="rpmMax" type="number" value="1500" min="200" max="4000"></label>
+      <label>Tau (ms)<input id="tauMs" type="number" value="35" min="5" max="200"></label>
+      <label>Radio rueda<input id="wheelR" type="number" value="16" min="5" max="40"></label>
+      <label>Largo (mm)<input id="bodyLen" type="number" value="165" min="60" max="320"></label>
+      <label>Ancho (mm)<input id="bodyWid" type="number" value="110" min="50" max="260"></label>
+      <label>Trocha (mm)<input id="trackW" type="number" value="95" min="40" max="220"></label>
+      <label>PWM base<input id="basePwm" type="number" value="145" min="0" max="255"></label>
+      <label>Vbat nom.<input id="vbatNom" type="number" value="8.4" step="0.1" min="3.7" max="16.8"></label>
+      <label>Caída / vuelta<input id="vbatDrop" type="number" value="0.12" step="0.02" min="0" max="1"></label>
+    </div>
+    <div class="grid2">
+      <label>Inercia / Grip (0.2-1)<input id="grip" type="number" value="0.92" step="0.02" min="0.2" max="1"></label>
+      <label>Acoplar inercia a L×W
+        <select id="inertiaMode">
+          <option value="on" selected>Activado</option>
+          <option value="off">Solo visual</option>
+        </select>
+      </label>
+    </div>
+
+    <h3>Sliders rápidos PID</h3>
+    <div class="grid3">
+      <label>Kp <span id="vKp">260</span><input id="slKp" type="range" min="0" max="600" step="5" value="260"></label>
+      <label>Ki <span id="vKi">0.4</span><input id="slKi" type="range" min="0" max="10" step="0.1" value="0.4"></label>
+      <label>Kd <span id="vKd">28</span><input id="slKd" type="range" min="0" max="120" step="1" value="28"></label>
+    </div>
+
+    <h3>Código de control (tipo Arduino/ESP32)</h3>
+    <textarea id="codeBox">state.integral = clamp(state.integral + error * dt, -0.5, 0.5);
+const deriv = (error - lastError) / Math.max(dt, 1e-4);
+const u = kp * error + ki * state.integral + kd * deriv;
+
+return {
+  pwmL: clamp(basePwm - u, -150, 255),
+  pwmR: clamp(basePwm + u, -150, 255)
+};</textarea>
+  </div>
+
+  <div id="paneEdu" class="pane">
+    <div class="card">
+      <h3>Telemetría de corrida</h3>
+      <div class="kpi-row">
+        <div class="kpi"><b id="kOff">0%</b><span>Fuera de línea</span></div>
+        <div class="kpi"><b id="kSat">0%</b><span>PWM saturado</span></div>
+        <div class="kpi"><b id="kOsc">0.00</b><span>Oscilación Δe</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Diagnóstico en vivo</h3>
+      <div id="diagList"></div>
+    </div>
+
+    <div class="card">
+      <h3>Guía rápida para clase</h3>
+      <div class="btns">
+        <button id="btnLab1" class="sec">Lab 1: Subamortiguado</button>
+        <button id="btnLab2" class="sec">Lab 2: PD estable</button>
+        <button id="btnLab3" class="sec">Lab 3: Chasis largo</button>
+      </div>
+      <div class="mono">
+        e(t) = pos_QTR · u(t) = Kp·e + Ki·∫e·dt + Kd·de/dt<br>
+        v = r(ωR+ωL)/2 · ω = r(ωR−ωL)/L<br>
+        τ_eff = τ · clamp((L²+W²)/(165²+110²), 0.55, 1.8)
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCALE = 0.45, LOG_W = 960, LOG_H = 540, SCOPE_LOG_W = 960, SCOPE_LOG_H = 110;
+const trackCanvas = document.getElementById('trackCanvas'), ctx = trackCanvas.getContext('2d');
+const scopeCanvas = document.getElementById('scopeCanvas'), sctx = scopeCanvas.getContext('2d');
+const qtrBarsEl = document.getElementById('qtrBars');
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const $ = id => document.getElementById(id);
+
+function setupHiDPI() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  trackCanvas.width = LOG_W * dpr; trackCanvas.height = LOG_H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  scopeCanvas.width = SCOPE_LOG_W * dpr; scopeCanvas.height = SCOPE_LOG_H * dpr; sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+setupHiDPI();
+window.addEventListener('resize', setupHiDPI);
+
+let trackPts = [], trackMask = null;
+const maskCanvas = document.createElement('canvas'); maskCanvas.width = LOG_W; maskCanvas.height = LOG_H;
+const mctx = maskCanvas.getContext('2d');
+
+function buildTrack() {
+  const type = $('trackType').value, lineMm = clamp(+$('lineMm').value || 19, 10, 40);
+  trackPts = [];
+  for (let i = 0; i < 360; i++) {
+    const t = (i / 360) * Math.PI * 2;
+    let x, y;
+    if (type === 'oval') { x = 480 + 345*Math.cos(t); y = 270 + 175*Math.sin(t) + 22*Math.sin(3*t); }
+    else if (type === 'chicane') { x = 480 + 350*Math.cos(t) + 55*Math.cos(2*t); y = 270 + 165*Math.sin(t) + 48*Math.sin(4*t); }
+    else { x = 480 + 365*Math.cos(t) - 35*Math.sin(2*t); y = 270 + 185*Math.sin(t) + 32*Math.cos(3*t); }
+    trackPts.push({ x, y });
+  }
+  mctx.fillStyle = '#000'; mctx.fillRect(0, 0, LOG_W, LOG_H);
+  mctx.strokeStyle = '#fff'; mctx.lineWidth = Math.max(8, lineMm * SCALE * 0.72); mctx.lineJoin = 'round';
+  mctx.beginPath(); trackPts.forEach((p, i) => i ? mctx.lineTo(p.x, p.y) : mctx.moveTo(p.x, p.y)); mctx.closePath(); mctx.stroke();
+  trackMask = mctx.getImageData(0, 0, LOG_W, LOG_H).data;
+}
+
+function sampleLine(x, y) {
+  const ix = Math.round(x), iy = Math.round(y);
+  if (ix < 0 || iy < 0 || ix >= LOG_W || iy >= LOG_H) return 0;
+  return trackMask[(iy * LOG_W + ix) * 4] / 255;
+}
+
+let robot = {}, running = false, simTime = 0, lapStart = 0, bestLap = null, laps = 0, passedStart = false;
+let history = [], trail = [], csvLog = [], sensorDots = [], userFn = null;
+let stats = { ticks: 0, lost: 0, sat: 0, dErrSum: 0 };
+
+function syncRunButton() {
+  $('btnRun').textContent = running ? '⏸ Pausa' : '▶ Iniciar';
+}
+
+function renderQtrBars(vals) {
+  if (qtrBarsEl.children.length !== vals.length) qtrBarsEl.innerHTML = vals.map(() => '<div class="qtr-bar"></div>').join('');
+  vals.forEach((v, i) => {
+    const b = qtrBarsEl.children[i];
+    b.style.height = Math.round(clamp(v, 0, 1) * 100) + '%';
+    b.style.background = v > 0.45 ? '#22c55e' : '#38bdf8';
+  });
+}
+
+function compileUserCode() {
+  try {
+    userFn = new Function('error','dt','basePwm','kp','ki','kd','state','lastError','vbat','clamp', $('codeBox').value);
+    $('codeErr').style.display = 'none';
+  } catch (e) {
+    $('codeErr').textContent = 'Error de sintaxis: ' + e.message;
+    $('codeErr').style.display = 'block';
+  }
+}
+
+function updateDiagnostics() {
+  const kp = +$('slKp').value, kd = +$('slKd').value, noise = +$('qtrNoise').value || 0, dist = +$('qtrDist').value || 85;
+  const offPct = stats.ticks ? (stats.lost / stats.ticks) * 100 : 0;
+  const satPct = stats.ticks ? (stats.sat / stats.ticks) * 100 : 0;
+  const osc = stats.ticks ? stats.dErrSum / stats.ticks : 0;
+
+  $('kOff').textContent = offPct.toFixed(0) + '%';
+  $('kSat').textContent = satPct.toFixed(0) + '%';
+  $('kOsc').textContent = osc.toFixed(3);
+
+  const items = [];
+  if (offPct > 15) items.push(['🔴', `Pérdida de línea (${offPct.toFixed(0)}%). Bajá PWM base o acercá el QTR (actual ${dist} mm).`]);
+  else if (offPct > 2) items.push(['🟡', `Salidas puntuales (${offPct.toFixed(0)}%). Revisá entrada a horquilla o grip.`]);
+  else items.push(['🟢', 'Trayectoria sostenida sobre la línea.']);
+
+  if (satPct > 35) items.push(['🔴', `PWM saturado (${satPct.toFixed(0)}%). Bajá Kp o subí límite de clamp para evitar bang-bang.`]);
+  else if (satPct > 10) items.push(['🟡', `Saturación moderada (${satPct.toFixed(0)}%). Útil en curvas cerradas, vigilá derrape.`]);
+
+  if (kp > 350 && kd < 15) items.push(['🟡', 'Kp alto con Kd bajo: riesgo de oscilación. Subí Kd a 25–45.']);
+  if (noise > 0.08 && kd > 50) items.push(['🟡', 'Ruido QTR alto + Kd alto amplifica vibración en el PWM.']);
+  if (items.length === 1) items.push(['🟢', 'Sintonía equilibrada para el tramo actual.']);
+
+  $('diagList').innerHTML = items.map(([ic, txt]) => `<div class="diag-item"><span>${ic}</span><span>${txt}</span></div>`).join('');
+}
+
+function resetSim() {
+  buildTrack();
+  const p0 = trackPts[0], p1 = trackPts[1], vNom = clamp(+$('vbatNom').value || 8.4, 3.7, 16.8);
+  robot = { x: p0.x, y: p0.y, th: Math.atan2(p1.y - p0.y, p1.x - p0.x), wL: 0, wR: 0, integral: 0, lastError: 0, lastDir: 1, vbat: vNom, vNom };
+  simTime = 0; lapStart = 0; laps = 0; bestLap = null; passedStart = false;
+  history = []; trail = []; csvLog = []; stats = { ticks: 0, lost: 0, sat: 0, dErrSum: 0 };
+  $('st').textContent = 'LISTO'; $('st').className = '';
+  $('lapCur').textContent = '0.00s';
+  $('lapBest').textContent = '--';
+  $('lapCount').textContent = '0';
+  $('vbatVal').textContent = vNom.toFixed(2) + 'V';
+  $('pwmVal').textContent = '0 / 0';
+  $('spdVal').textContent = '0.00 m/s';
+  $('errVal').textContent = '0.00';
+  $('qtrLost').textContent = ''; $('codeErr').style.display = 'none';
+  syncRunButton();
+  readQTR(); updateDiagnostics();
+}
+
+function readQTR() {
+  const n = +$('qtrCount').value, pitchPx = (+$('qtrPitch').value || 8)*SCALE, distPx = (+$('qtrDist').value || 85)*SCALE, noise = +$('qtrNoise').value || 0;
+  const nx = -Math.sin(robot.th), ny = Math.cos(robot.th), fx = robot.x + Math.cos(robot.th)*distPx, fy = robot.y + Math.sin(robot.th)*distPx;
+  let weighted = 0, sum = 0, vals = []; sensorDots = [];
+  for (let i = 0; i < n; i++) {
+    const off = (i - (n - 1)/2)*pitchPx, sx = fx + nx*off, sy = fy + ny*off;
+    let val = sampleLine(sx, sy);
+    if (noise > 0) val = clamp(val + (Math.random()*2 - 1)*noise, 0, 1);
+    vals.push(val); sensorDots.push({ x: sx, y: sy, v: val });
+    const norm = n === 1 ? 0 : (i/(n - 1))*2 - 1;
+    weighted += val * norm; sum += val;
+  }
+  renderQtrBars(vals);
+  if (sum < 0.25) {
+    // Mantiene la dirección del último lado donde se vio la línea para permitir recuperación real
+    const dir = Math.abs(robot.lastError) > 0.05 ? Math.sign(robot.lastError) : robot.lastDir;
+    return { error: dir * 1.15, lost: true };
+  }
+  const err = clamp(weighted / sum, -1.5, 1.5);
+  if (Math.abs(err) > 0.05) robot.lastDir = Math.sign(err);
+  return { error: err, lost: false };
+}
+
+function stepPhysics(dt) {
+  const rpmMax = +$('rpmMax').value || 1500, wMaxBase = (rpmMax*2*Math.PI)/60;
+  const tauBase = Math.max(0.005, (+$('tauMs').value || 35)/1000);
+  const bodyLen = Math.max(40, +$('bodyLen').value || 165), bodyWid = Math.max(30, +$('bodyWid').value || 110);
+  const inertiaScale = clamp((bodyLen*bodyLen + bodyWid*bodyWid)/(165*165 + 110*110), 0.55, 1.8);
+  const tau = $('inertiaMode').value === 'on' ? tauBase * inertiaScale : tauBase;
+  const wheelR = (+$('wheelR').value || 16)*SCALE, trackW = Math.max(14, (+$('trackW').value || 95)*SCALE);
+  const basePwm = +$('basePwm').value || 145, grip = clamp(+$('grip').value || 0.92, 0.2, 1), vDrop = +$('vbatDrop').value || 0;
+  const kp = +$('slKp').value, ki = +$('slKi').value, kd = +$('slKd').value;
+  const qtr = readQTR();
+  let pwmL = 0, pwmR = 0;
+
+  if (userFn) {
+    const t0 = performance.now();
+    try {
+      const state = { integral: robot.integral };
+      const out = userFn(qtr.error, dt, basePwm, kp, ki, kd, state, robot.lastError, robot.vbat, clamp) || {};
+      if (performance.now() - t0 > 25) throw new Error('Código lento o bucle (>25ms)');
+      robot.integral = clamp(state.integral ?? robot.integral, -5, 5);
+      pwmL = clamp(+out.pwmL || 0, -255, 255); pwmR = clamp(+out.pwmR || 0, -255, 255);
+    } catch (e) {
+      running = false; syncRunButton();
+      $('codeErr').textContent = 'Error en runtime: ' + e.message; $('codeErr').style.display = 'block';
+      $('st').textContent = 'ERROR'; $('st').className = 'err';
+      return;
+    }
+  }
+
+  stats.ticks++;
+  if (qtr.lost) stats.lost++;
+  if (Math.abs(pwmL) >= 254 || Math.abs(pwmR) >= 254) stats.sat++;
+  stats.dErrSum += Math.abs(qtr.error - robot.lastError);
+  robot.lastError = qtr.error;
+
+  const wMax = wMaxBase * clamp(robot.vbat / Math.max(robot.vNom, 1), 0.55, 1.05);
+  robot.wL += ((pwmL/255)*wMax - robot.wL)*(1 - Math.exp(-dt/tau));
+  robot.wR += ((pwmR/255)*wMax - robot.wR)*(1 - Math.exp(-dt/tau));
+  const vL = robot.wL*wheelR*grip, vR = robot.wR*wheelR*grip, v = (vL + vR)*0.5;
+  robot.th += ((vR - vL)/trackW)*dt;
+  robot.x += Math.cos(robot.th)*v*dt; robot.y += Math.sin(robot.th)*v*dt;
+  simTime += dt;
+  robot.vbat = Math.max(robot.vNom*0.78, robot.vbat - vDrop*0.015*dt*((Math.abs(pwmL)+Math.abs(pwmR))/510));
+
+  // Protección de límites de pista para evitar fuga infinita fuera del canvas
+  if (robot.x < -40 || robot.x > LOG_W + 40 || robot.y < -40 || robot.y > LOG_H + 40) {
+    running = false; syncRunButton();
+    $('st').textContent = 'FUERA DE PISTA'; $('st').className = 'err';
+    $('qtrLost').textContent = 'FUERA';
+    updateDiagnostics();
+    return;
+  }
+
+  trail.push({ x: robot.x, y: robot.y }); if (trail.length > 260) trail.shift();
+  const dStart = Math.hypot(robot.x - trackPts[0].x, robot.y - trackPts[0].y);
+  if (dStart > 95) passedStart = true;
+  if (passedStart && dStart < 38 && (simTime - lapStart) > 2.0) {
+    const lt = simTime - lapStart; laps++; if (bestLap === null || lt < bestLap) bestLap = lt;
+    lapStart = simTime; passedStart = false;
+  }
+
+  history.push({ e: qtr.error, u: (pwmR - pwmL)/510 }); if (history.length > 260) history.shift();
+  if (csvLog.length < 15000 && Math.floor(simTime*120)%2 === 0) {
+    csvLog.push(`${(simTime*1000).toFixed(1)},${qtr.error.toFixed(4)},${pwmL.toFixed(1)},${pwmR.toFixed(1)},${((vR-vL)/trackW).toFixed(4)},${robot.vbat.toFixed(3)}`);
+  }
+
+  $('errVal').textContent = qtr.error.toFixed(2); $('vbatVal').textContent = robot.vbat.toFixed(2)+'V';
+  $('pwmVal').textContent = `${Math.round(pwmL)} / ${Math.round(pwmR)}`; $('spdVal').textContent = (v/SCALE/1000).toFixed(2)+' m/s';
+  $('lapCur').textContent = (simTime - lapStart).toFixed(2)+'s'; $('lapBest').textContent = bestLap ? bestLap.toFixed(2)+'s' : '--';
+  $('lapCount').textContent = laps; $('qtrLost').textContent = qtr.lost ? 'FUERA' : '';
+  $('st').textContent = qtr.lost ? 'SIN LÍNEA' : 'CORRIENDO'; $('st').className = qtr.lost ? 'err' : 'ok';
+  if (stats.ticks % 12 === 0) updateDiagnostics();
+}
+
+function draw() {
+  const lineMm = clamp(+$('lineMm').value || 19, 10, 40);
+  ctx.clearRect(0, 0, LOG_W, LOG_H);
+  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = Math.max(8, lineMm*SCALE*0.72); ctx.lineJoin = 'round';
+  ctx.beginPath(); trackPts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.stroke();
+
+  if (trail.length > 1) { ctx.strokeStyle = 'rgba(239,68,68,0.65)'; ctx.lineWidth = 3; ctx.beginPath(); trail.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }
+  ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(trackPts[0].x, trackPts[0].y, 9, 0, Math.PI*2); ctx.fill();
+
+  const bodyLenPx = Math.max(36, (+$('bodyLen').value || 165)*SCALE), bodyWidPx = Math.max(24, (+$('bodyWid').value || 110)*SCALE);
+  const trackW = Math.max(14, (+$('trackW').value || 95)*SCALE), distPx = Math.max(20, (+$('qtrDist').value || 85)*SCALE);
+  ctx.save(); ctx.translate(robot.x, robot.y); ctx.rotate(robot.th);
+  ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#020617'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(-bodyLenPx*0.35, -bodyWidPx*0.5, bodyLenPx, bodyWidPx, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(-11, -trackW*0.5 - 4.5, 22, 9); ctx.fillRect(-11, trackW*0.5 - 4.5, 22, 9);
+  const noseX = Math.max(bodyLenPx*0.65, distPx) + 6;
+  ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(noseX+12, 0); ctx.lineTo(noseX, -7); ctx.lineTo(noseX, 7); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  sensorDots.forEach(s => { ctx.fillStyle = s.v > 0.45 ? '#22c55e' : '#f97316'; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI*2); ctx.fill(); });
+
+  sctx.clearRect(0, 0, SCOPE_LOG_W, SCOPE_LOG_H); const midY = SCOPE_LOG_H*0.5;
+  sctx.strokeStyle = '#334155'; sctx.lineWidth = 1; sctx.beginPath(); sctx.moveTo(0, midY); sctx.lineTo(SCOPE_LOG_W, midY); sctx.stroke();
+  sctx.strokeStyle = '#f59e0b'; sctx.lineWidth = 1.5; sctx.beginPath(); history.forEach((h, i) => { const x = (i/260)*SCOPE_LOG_W, y = midY - clamp(h.u, -1, 1)*(midY*0.78); i ? sctx.lineTo(x, y) : sctx.moveTo(x, y); }); sctx.stroke();
+  sctx.strokeStyle = '#38bdf8'; sctx.lineWidth = 2; sctx.beginPath(); history.forEach((h, i) => { const x = (i/260)*SCOPE_LOG_W, y = midY - clamp(h.e, -1.5, 1.5)*(midY*0.62); i ? sctx.lineTo(x, y) : sctx.moveTo(x, y); }); sctx.stroke();
+
+  // Leyenda clara del osciloscopio
+  sctx.font = 'bold 11px ui-monospace, Consolas, monospace';
+  sctx.fillStyle = '#38bdf8'; sctx.fillText('— e(t) Error QTR', 10, 16);
+  sctx.fillStyle = '#f59e0b'; sctx.fillText('— u(t) Acción diferencial', 145, 16);
+}
+
+function getPreset() {
+  const ids = ['trackType','qtrCount','lineMm','qtrPitch','qtrNoise','qtrDist','rpmMax','tauMs','wheelR','bodyLen','bodyWid','trackW','basePwm','vbatNom','vbatDrop','grip','inertiaMode','slKp','slKi','slKd','codeBox'];
+  const fields = {}; ids.forEach(id => fields[id] = $(id).value);
+  return { version: 3, timestamp: new Date().toISOString(), fields };
+}
+function applyPreset(raw) {
+  const obj = raw && raw.fields ? raw.fields : raw;
+  Object.keys(obj).forEach(k => { if ($(k)) $(k).value = obj[k]; });
+  $('vKp').textContent = $('slKp').value; $('vKi').textContent = $('slKi').value; $('vKd').textContent = $('slKd').value;
+  running = false;
+  compileUserCode(); resetSim();
+}
+
+function downloadBlob(content, mime, filename) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('tabSim').onclick = () => { $('tabSim').classList.add('active'); $('tabEdu').classList.remove('active'); $('paneSim').classList.add('active'); $('paneEdu').classList.remove('active'); };
+$('tabEdu').onclick = () => { $('tabEdu').classList.add('active'); $('tabSim').classList.remove('active'); $('paneEdu').classList.add('active'); $('paneSim').classList.remove('active'); updateDiagnostics(); };
+
+$('btnLab1').onclick = () => applyPreset({ ...getPreset().fields, bodyLen:'165', bodyWid:'110', inertiaMode:'on', slKp:'560', slKi:'0', slKd:'0', qtrNoise:'0.08', basePwm:'160' });
+$('btnLab2').onclick = () => applyPreset({ ...getPreset().fields, bodyLen:'165', bodyWid:'110', inertiaMode:'on', slKp:'260', slKi:'0.4', slKd:'34', qtrNoise:'0.03', basePwm:'145' });
+$('btnLab3').onclick = () => applyPreset({ ...getPreset().fields, bodyLen:'240', bodyWid:'150', inertiaMode:'on', slKp:'240', slKi:'0.3', slKd:'30', qtrNoise:'0.03', basePwm:'145' });
+
+$('btnExport').onclick = () => downloadBlob(JSON.stringify(getPreset(), null, 2), 'application/json', 'preset-velocista-v3.json');
+$('btnImport').onclick = () => $('fileImport').click();
+$('fileImport').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { applyPreset(JSON.parse(r.result)); } catch (err) { alert('JSON inválido: ' + err.message); } }; r.readAsText(f); e.target.value = ''; };
+$('btnCsv').onclick = () => {
+  const meta = `# track=${$('trackType').value}; kp=${$('slKp').value}; ki=${$('slKi').value}; kd=${$('slKd').value}\nt_ms,error,pwm_l,pwm_r,omega_rad_s,vbat\n`;
+  downloadBlob(meta + csvLog.join('\n'), 'text/csv', 'datalogger-sim-v3.csv');
+};
+['slKp','slKi','slKd'].forEach(id => { $(id).oninput = () => { $('vKp').textContent = $('slKp').value; $('vKi').textContent = $('slKi').value; $('vKd').textContent = $('slKd').value; updateDiagnostics(); }; });
+
+let lastFrame = performance.now(), acc = 0; const FIXED_DT = 1/120;
+function loop(now) {
+  const frameDt = Math.min(0.05, (now - lastFrame)/1000); lastFrame = now;
+  if (running) { acc += frameDt; let steps = 0; while (acc >= FIXED_DT && steps < 8) { stepPhysics(FIXED_DT); acc -= FIXED_DT; steps++; } }
+  draw(); requestAnimationFrame(loop);
+}
+
+$('btnRun').onclick = () => {
+  running = !running;
+  syncRunButton();
+  if (!running && simTime > 0) { $('st').textContent = 'PAUSADO'; $('st').className = 'warn'; }
+};
+$('btnReset').onclick = () => { running = false; resetSim(); };
+$('btnApply').onclick = compileUserCode;
+$('trackType').onchange = resetSim;
+$('lineMm').onchange = () => { buildTrack(); readQTR(); };
+['qtrCount','qtrPitch','qtrDist'].forEach(id => { $(id).onchange = readQTR; });
+$('vbatNom').onchange = () => { if (!running && simTime === 0) resetSim(); };
+
+compileUserCode(); resetSim(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
