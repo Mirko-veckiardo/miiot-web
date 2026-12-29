@@ -11,29 +11,41 @@
   * { box-sizing:border-box; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
   body { margin:0; background:var(--bg); color:var(--txt); display:grid; grid-template-columns:1fr minmax(335px, 415px); height:100vh; overflow:hidden; }
   .stage { display:flex; flex-direction:column; padding:8px; gap:7px; min-width:0; min-height:0; overflow:hidden; }
-  .hud { display:flex; gap:7px 10px; font-size:11.8px; background:var(--panel); padding:6px 10px; border-radius:6px; flex-wrap:wrap; align-items:center; flex-shrink:0; border:1px solid #334155; }
-  .hud b { color:var(--acc); font-variant-numeric:tabular-nums; }
+  .hud { display:flex; flex-direction:column; gap:5px; font-size:11.6px; background:var(--panel); padding:6px 10px; border-radius:6px; flex-shrink:0; border:1px solid #334155; }
+  .hud-row { display:flex; gap:8px 10px; align-items:center; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .hud-row::-webkit-scrollbar { display:none; }
+  .hud-row > span { white-space:nowrap; flex-shrink:0; }
+  .hud b { color:var(--acc); font-variant-numeric:tabular-nums; display:inline-block; }
   .hud b.ok { color:var(--ok); }
   .hud b.warn { color:var(--warn); }
   .hud b.err { color:var(--err); }
-  .back-link { color:#06202a; background:var(--acc); text-decoration:none; font-weight:700; padding:3px 8px; border-radius:5px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px; }
+  #st { min-width:82px; }
+  #lapCur, #lapBest { min-width:42px; text-align:right; }
+  #ghostDelta { min-width:48px; text-align:right; }
+  #lapCount { min-width:16px; text-align:right; }
+  #errVal { min-width:40px; text-align:right; }
+  #vbatVal { min-width:44px; text-align:right; }
+  #spdVal { min-width:60px; text-align:right; }
+  .back-link { color:#06202a; background:var(--acc); text-decoration:none; font-weight:700; padding:3px 8px; border-radius:5px; font-size:11.5px; display:inline-flex; align-items:center; gap:4px; flex-shrink:0; white-space:nowrap; }
   .back-link:hover { filter:brightness(1.08); }
-  .hud-tools { margin-left:auto; display:inline-flex; gap:4px; align-items:center; }
-  .spd-btn { background:#0f172a; color:#94a3b8; border:1px solid #334155; border-radius:4px; padding:2px 6px; font-size:11px; font-weight:700; cursor:pointer; }
+  .hud-tools { margin-left:auto; display:inline-flex; gap:4px; align-items:center; flex-shrink:0; }
+  .spd-btn { background:#0f172a; color:#94a3b8; border:1px solid #334155; border-radius:4px; padding:2px 6px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap; }
   .spd-btn.active { background:var(--acc); color:#06202a; border-color:var(--acc); }
   .spd-btn.ghost-on { background:rgba(34,197,94,0.18); color:#86efac; border-color:rgba(34,197,94,0.55); }
   .spd-btn.draw-on { background:rgba(245,158,11,0.22); color:#fcd34d; border-color:rgba(245,158,11,0.65); }
   .spd-btn.rival-on { background:rgba(168,85,247,0.22); color:#d8b4fe; border-color:rgba(168,85,247,0.65); }
-  .drift-pill { display:none; background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(245,158,11,0.6); border-radius:4px; padding:1px 6px; font-size:10.5px; font-weight:800; letter-spacing:.04em; }
-  .drift-pill.show { display:inline-block; }
+  .drift-pill { display:inline-block; min-width:62px; text-align:center; background:rgba(245,158,11,0.08); color:#64748b; border:1px solid #334155; border-radius:4px; padding:1px 6px; font-size:10px; font-weight:800; letter-spacing:.04em; opacity:0.45; transition:opacity 80ms linear; }
+  .drift-pill.show { background:rgba(245,158,11,0.24); color:#fcd34d; border-color:rgba(245,158,11,0.7); opacity:1; }
 
-  #trackCanvas { flex:1; min-height:0; width:100%; height:auto; max-height:calc(100vh - 246px); aspect-ratio:16/9; object-fit:contain; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; touch-action:none; }
-  #trackCanvas.drawing { cursor:crosshair; border-color:#f59e0b; box-shadow:0 0 0 2px rgba(245,158,11,0.25); }
+  .canvas-wrap { flex:1; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#0b1220; border:1px solid #334155; border-radius:8px; }
+  #trackCanvas { max-width:100%; max-height:100%; width:auto; height:auto; aspect-ratio:16/9; display:block; touch-action:none; }
+  .canvas-wrap.drawing { cursor:crosshair; border-color:#f59e0b; box-shadow:0 0 0 2px rgba(245,158,11,0.25); }
   #scopeCanvas { height:82px; width:100%; flex-shrink:0; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
 
   /* BARRA DE SECTORES F1 + ESTELA + RIVAL */
-  .telemetry-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--panel); border:1px solid #334155; border-radius:6px; padding:4px 9px; flex-shrink:0; font-size:11px; }
-  .sec-pill { display:inline-flex; align-items:center; gap:4px; background:#0f172a; border:1px solid #334155; border-radius:4px; padding:2px 7px; font-variant-numeric:tabular-nums; font-weight:700; color:#94a3b8; }
+  .telemetry-bar { display:flex; align-items:center; gap:7px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; background:var(--panel); border:1px solid #334155; border-radius:6px; padding:4px 9px; flex-shrink:0; font-size:11px; min-height:32px; }
+  .telemetry-bar::-webkit-scrollbar { display:none; }
+  .sec-pill { display:inline-flex; align-items:center; justify-content:center; min-width:74px; flex-shrink:0; background:#0f172a; border:1px solid #334155; border-radius:4px; padding:2px 6px; font-variant-numeric:tabular-nums; font-weight:700; color:#94a3b8; white-space:nowrap; }
   .sec-pill.sec-purple { border-color:#a855f7; color:#e9d5ff; background:rgba(168,85,247,0.18); }
   .sec-pill.sec-green { border-color:#22c55e; color:#bbf7d0; background:rgba(34,197,94,0.16); }
   .sec-pill.sec-yellow { border-color:#f59e0b; color:#fde68a; background:rgba(245,158,11,0.14); }
@@ -123,7 +135,7 @@
 
   @media (max-width: 900px) {
     body { grid-template-columns:1fr; height:auto; overflow:auto; }
-    #trackCanvas { max-height:56vh; }
+    .canvas-wrap { height:52vh; }
     .side { border-left:0; border-top:1px solid #334155; }
   }
 </style>
@@ -131,28 +143,34 @@
 <body>
 <div class="stage">
   <div class="hud">
-    <a class="back-link" href="../#inicio">← miiot.com.ar</a>
-    <span>Estado: <b id="st">LISTO</b></span>
-    <span id="driftPill" class="drift-pill">DERRAPE</span>
-    <span>Vuelta: <b id="lapCur">0.00s</b></span>
-    <span>Mejor: <b id="lapBest" class="ok">--</b></span>
-    <span>Δ Ghost: <b id="ghostDelta">--</b></span>
-    <span>Vueltas: <b id="lapCount">0</b></span>
-    <span>e(t): <b id="errVal">0.00</b></span>
-    <span>Vbat: <b id="vbatVal">8.40V</b></span>
-    <span>Vel: <b id="spdVal">0.00 m/s</b></span>
-    <span class="hud-tools">
-      <button id="btnDrawTrack" class="spd-btn" title="Dibujá tu propia pista arrastrando con el mouse">✏️ Dibujar</button>
-      <button id="btnRival" class="spd-btn" title="Correr 2 robots a la vez en la misma pista">⚔️ 2 Robots</button>
-      <button id="btnGhost" class="spd-btn ghost-on" title="Activar/Desactivar Ghost (tecla G)">👻 Ghost</button>
-      <button id="btnClearGhost" class="spd-btn" title="Borrar récord Ghost de esta pista">✕</button>
-      <button class="spd-btn" data-spd="0.5" title="Cámara lenta">0.5×</button>
-      <button class="spd-btn active" data-spd="1" title="Velocidad real">1×</button>
-      <button class="spd-btn" data-spd="2" title="Cámara rápida">2×</button>
-      <button id="btnFull" class="spd-btn" title="Pantalla completa">⛶</button>
-    </span>
+    <div class="hud-row">
+      <a class="back-link" href="../#inicio">← miiot.com.ar</a>
+      <span>Estado: <b id="st">LISTO</b></span>
+      <span>Vuelta: <b id="lapCur">0.00s</b></span>
+      <span>Mejor: <b id="lapBest" class="ok">--</b></span>
+      <span>Δ Ghost: <b id="ghostDelta">--</b></span>
+      <span>Vueltas: <b id="lapCount">0</b></span>
+    </div>
+    <div class="hud-row">
+      <span>e(t): <b id="errVal">0.00</b></span>
+      <span>Vbat: <b id="vbatVal">8.40V</b></span>
+      <span>Vel: <b id="spdVal">0.00 m/s</b></span>
+      <span id="driftPill" class="drift-pill">DERRAPE</span>
+      <span class="hud-tools">
+        <button id="btnDrawTrack" class="spd-btn" title="Dibujá tu propia pista arrastrando con el mouse">✏️ Dibujar</button>
+        <button id="btnRival" class="spd-btn" title="Correr 2 robots a la vez en la misma pista">⚔️ 2 Robots</button>
+        <button id="btnGhost" class="spd-btn ghost-on" title="Activar/Desactivar Ghost (tecla G)">👻 Ghost</button>
+        <button id="btnClearGhost" class="spd-btn" title="Borrar récord Ghost de esta pista">✕</button>
+        <button class="spd-btn" data-spd="0.5" title="Cámara lenta">0.5×</button>
+        <button class="spd-btn active" data-spd="1" title="Velocidad real">1×</button>
+        <button class="spd-btn" data-spd="2" title="Cámara rápida">2×</button>
+        <button id="btnFull" class="spd-btn" title="Pantalla completa">⛶</button>
+      </span>
+    </div>
   </div>
-  <canvas id="trackCanvas" width="960" height="540"></canvas>
+  <div id="canvasWrap" class="canvas-wrap">
+    <canvas id="trackCanvas" width="960" height="540"></canvas>
+  </div>
 
   <!-- SECTORES F1 + MAPA DE CALOR + SELECTOR RIVAL -->
   <div class="telemetry-bar">
@@ -1506,7 +1524,7 @@ $('btnDrawTrack').onclick = () => {
   isDrawing = false; rawDrawPts = [];
   if (drawMode) { running = false; syncRunButton(); }
   $('btnDrawTrack').classList.toggle('draw-on', drawMode);
-  trackCanvas.classList.toggle('drawing', drawMode);
+  $('canvasWrap').classList.toggle('drawing', drawMode);
 };
 $('btnRival').onclick = () => {
   rivalEnabled = !rivalEnabled;
@@ -1548,7 +1566,7 @@ trackCanvas.addEventListener('pointerup', () => {
     $('trackType').value = 'custom';
     drawMode = false;
     $('btnDrawTrack').classList.remove('draw-on');
-    trackCanvas.classList.remove('drawing');
+    $('canvasWrap').classList.remove('drawing');
     rawDrawPts = [];
     resetSim();
   }
