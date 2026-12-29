@@ -22,11 +22,22 @@
   .spd-btn { background:#0f172a; color:#94a3b8; border:1px solid #334155; border-radius:4px; padding:2px 6px; font-size:11px; font-weight:700; cursor:pointer; }
   .spd-btn.active { background:var(--acc); color:#06202a; border-color:var(--acc); }
   .spd-btn.ghost-on { background:rgba(34,197,94,0.18); color:#86efac; border-color:rgba(34,197,94,0.55); }
+  .spd-btn.draw-on { background:rgba(245,158,11,0.22); color:#fcd34d; border-color:rgba(245,158,11,0.65); }
+  .spd-btn.rival-on { background:rgba(168,85,247,0.22); color:#d8b4fe; border-color:rgba(168,85,247,0.65); }
   .drift-pill { display:none; background:rgba(245,158,11,0.2); color:#fcd34d; border:1px solid rgba(245,158,11,0.6); border-radius:4px; padding:1px 6px; font-size:10.5px; font-weight:800; letter-spacing:.04em; }
   .drift-pill.show { display:inline-block; }
 
-  #trackCanvas { flex:1; min-height:0; width:100%; height:auto; max-height:calc(100vh - 222px); aspect-ratio:16/9; object-fit:contain; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
-  #scopeCanvas { height:96px; width:100%; flex-shrink:0; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
+  #trackCanvas { flex:1; min-height:0; width:100%; height:auto; max-height:calc(100vh - 246px); aspect-ratio:16/9; object-fit:contain; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; touch-action:none; }
+  #trackCanvas.drawing { cursor:crosshair; border-color:#f59e0b; box-shadow:0 0 0 2px rgba(245,158,11,0.25); }
+  #scopeCanvas { height:82px; width:100%; flex-shrink:0; background:#0b1220; border:1px solid #334155; border-radius:8px; display:block; }
+
+  /* BARRA DE SECTORES F1 + ESTELA + RIVAL */
+  .telemetry-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--panel); border:1px solid #334155; border-radius:6px; padding:4px 9px; flex-shrink:0; font-size:11px; }
+  .sec-pill { display:inline-flex; align-items:center; gap:4px; background:#0f172a; border:1px solid #334155; border-radius:4px; padding:2px 7px; font-variant-numeric:tabular-nums; font-weight:700; color:#94a3b8; }
+  .sec-pill.sec-purple { border-color:#a855f7; color:#e9d5ff; background:rgba(168,85,247,0.18); }
+  .sec-pill.sec-green { border-color:#22c55e; color:#bbf7d0; background:rgba(34,197,94,0.16); }
+  .sec-pill.sec-yellow { border-color:#f59e0b; color:#fde68a; background:rgba(245,158,11,0.14); }
+  .bar-select { width:auto !important; padding:2px 6px !important; font-size:11px !important; height:22px; }
 
   /* DESGLOSE EN VIVO P / I / D */
   .pid-live { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; background:var(--panel); border:1px solid #334155; border-radius:6px; padding:5px 9px; flex-shrink:0; font-size:11px; }
@@ -131,6 +142,8 @@
     <span>Vbat: <b id="vbatVal">8.40V</b></span>
     <span>Vel: <b id="spdVal">0.00 m/s</b></span>
     <span class="hud-tools">
+      <button id="btnDrawTrack" class="spd-btn" title="Dibujá tu propia pista arrastrando con el mouse">✏️ Dibujar</button>
+      <button id="btnRival" class="spd-btn" title="Correr 2 robots a la vez en la misma pista">⚔️ 2 Robots</button>
       <button id="btnGhost" class="spd-btn ghost-on" title="Activar/Desactivar Ghost (tecla G)">👻 Ghost</button>
       <button id="btnClearGhost" class="spd-btn" title="Borrar récord Ghost de esta pista">✕</button>
       <button class="spd-btn" data-spd="0.5" title="Cámara lenta">0.5×</button>
@@ -140,7 +153,32 @@
     </span>
   </div>
   <canvas id="trackCanvas" width="960" height="540"></canvas>
-  <canvas id="scopeCanvas" width="960" height="96"></canvas>
+
+  <!-- SECTORES F1 + MAPA DE CALOR + SELECTOR RIVAL -->
+  <div class="telemetry-bar">
+    <span style="color:#94a3b8; font-weight:700;">Sectores:</span>
+    <span id="sec0" class="sec-pill">S1: --</span>
+    <span id="sec1" class="sec-pill">S2: --</span>
+    <span id="sec2" class="sec-pill">S3: --</span>
+    <span style="margin-left:auto; display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+      <span style="color:#94a3b8;">Estela:</span>
+      <select id="trailMode" class="bar-select" title="Color del mapa de calor sobre la pista">
+        <option value="vel" selected>Calor: Velocidad</option>
+        <option value="err">Calor: Error |e|</option>
+        <option value="flat">Rojo simple</option>
+      </select>
+      <span id="rivalSelWrap" style="display:none; align-items:center; gap:4px;">
+        <span style="color:#d8b4fe; font-weight:700;">Rival:</span>
+        <select id="rivalType" class="bar-select">
+          <option value="p_only" selected>Solo P (oscila)</option>
+          <option value="pd_classic">PD Clásico</option>
+          <option value="pid_fast">PID Rápido</option>
+        </select>
+      </span>
+    </span>
+  </div>
+
+  <canvas id="scopeCanvas" width="960" height="82"></canvas>
 
   <!-- DESGLOSE EN VIVO DE P / I / D -->
   <div class="pid-live" title="Aporte instantáneo de cada término del PID a la acción diferencial u(t)">
@@ -267,6 +305,7 @@
           <option value="chicane">Chicanas + horquilla</option>
           <option value="race">Circuito velocidad</option>
           <option value="lnr">Pista LNR (cruce 90°)</option>
+          <option value="custom">Pista dibujada (libre)</option>
         </select>
       </label>
       <label>Sensores QTR
@@ -564,7 +603,7 @@ const LEVELS = [
   }
 ];
 
-const SCALE = 0.45, LOG_W = 960, LOG_H = 540, SCOPE_LOG_W = 960, SCOPE_LOG_H = 96;
+const SCALE = 0.45, LOG_W = 960, LOG_H = 540, SCOPE_LOG_W = 960, SCOPE_LOG_H = 82;
 const trackCanvas = document.getElementById('trackCanvas'), ctx = trackCanvas.getContext('2d');
 const scopeCanvas = document.getElementById('scopeCanvas'), sctx = scopeCanvas.getContext('2d');
 const qtrBarsEl = document.getElementById('qtrBars');
@@ -577,6 +616,10 @@ let completedLevels = new Set(JSON.parse(localStorage.getItem('miiot_pid_lvls') 
 let activeLevelId = null;
 let simSpeed = 1;
 let ghostEnabled = true;
+let drawMode = false, isDrawing = false, rawDrawPts = [], customTrackPts = [];
+let rivalEnabled = false, rival = null;
+let sectorIdx = 0, secStart = 0, bestSec = [null, null, null], prevSec = [null, null, null];
+let sectorGates = [0, 140, 280];
 
 function setupHiDPI() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -611,29 +654,65 @@ function saveGhost(lapTime, trace) {
   } catch (_) {}
 }
 
+function smoothClosedPath(raw, targetCount = 380) {
+  let pts = raw.slice();
+  // 3 pasadas de suavizado Chaikin cerrado para curvas fluidas
+  for (let pass = 0; pass < 3; pass++) {
+    const next = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      next.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 });
+      next.push({ x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 });
+    }
+    pts = next;
+  }
+  // Remuestreo uniforme por longitud de arco
+  const lens = [0];
+  for (let i = 1; i <= pts.length; i++) {
+    const a = pts[i - 1], b = pts[i % pts.length];
+    lens.push(lens[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+  }
+  const total = lens[lens.length - 1] || 1;
+  const out = [];
+  let seg = 0;
+  for (let k = 0; k < targetCount; k++) {
+    const d = (k / targetCount) * total;
+    while (seg < pts.length - 1 && lens[seg + 1] < d) seg++;
+    const segLen = Math.max(lens[seg + 1] - lens[seg], 1e-6);
+    const t = (d - lens[seg]) / segLen;
+    const a = pts[seg], b = pts[(seg + 1) % pts.length];
+    out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  }
+  return out;
+}
+
 function buildTrack() {
   const type = $('trackType').value, lineMm = clamp(+$('lineMm').value || 19, 10, 40);
   const gapMm = Number($('trackGap').value) || 0;
   trackPts = [];
-  for (let i = 0; i < 420; i++) {
-    const t = (i / 420) * Math.PI * 2;
-    let x, y;
-    if (type === 'oval') {
-      x = 480 + 345*Math.cos(t);
-      y = 270 + 175*Math.sin(t) + 22*Math.sin(3*t);
-    } else if (type === 'chicane') {
-      x = 480 + 350*Math.cos(t) + 55*Math.cos(2*t);
-      y = 270 + 165*Math.sin(t) + 48*Math.sin(4*t);
-    } else if (type === 'lnr') {
-      // Circuito tipo LNR en ocho con cruce ~90° en el centro y bucles rápidos
-      x = 480 + 375*Math.cos(t);
-      y = 270 + 195*Math.sin(2*t) + 18*Math.sin(4*t);
-    } else {
-      x = 480 + 365*Math.cos(t) - 35*Math.sin(2*t);
-      y = 270 + 185*Math.sin(t) + 32*Math.cos(3*t);
+  if (type === 'custom' && customTrackPts.length >= 20) {
+    trackPts = customTrackPts.slice();
+  } else {
+    for (let i = 0; i < 420; i++) {
+      const t = (i / 420) * Math.PI * 2;
+      let x, y;
+      if (type === 'oval') {
+        x = 480 + 345*Math.cos(t);
+        y = 270 + 175*Math.sin(t) + 22*Math.sin(3*t);
+      } else if (type === 'chicane') {
+        x = 480 + 350*Math.cos(t) + 55*Math.cos(2*t);
+        y = 270 + 165*Math.sin(t) + 48*Math.sin(4*t);
+      } else if (type === 'lnr') {
+        x = 480 + 375*Math.cos(t);
+        y = 270 + 195*Math.sin(2*t) + 18*Math.sin(4*t);
+      } else {
+        x = 480 + 365*Math.cos(t) - 35*Math.sin(2*t);
+        y = 270 + 185*Math.sin(t) + 32*Math.cos(3*t);
+      }
+      trackPts.push({ x, y });
     }
-    trackPts.push({ x, y });
   }
+  sectorGates = [0, Math.floor(trackPts.length / 3), Math.floor((trackPts.length * 2) / 3)];
   mctx.fillStyle = '#000'; mctx.fillRect(0, 0, LOG_W, LOG_H);
   mctx.strokeStyle = '#fff'; mctx.lineWidth = Math.max(8, lineMm * SCALE * 0.72); mctx.lineJoin = 'round';
   mctx.beginPath(); trackPts.forEach((p, i) => i ? mctx.lineTo(p.x, p.y) : mctx.moveTo(p.x, p.y)); mctx.closePath(); mctx.stroke();
@@ -927,15 +1006,42 @@ function updateDiagnostics() {
   $('diagList').innerHTML = items.map(([ic, txt]) => `<div class="diag-item"><span>${ic}</span><span>${txt}</span></div>`).join('');
 }
 
+function resetSectors(clearBest) {
+  sectorIdx = 0; secStart = simTime;
+  if (clearBest) { bestSec = [null, null, null]; prevSec = [null, null, null]; }
+  for (let i = 0; i < 3; i++) {
+    const el = $('sec' + i);
+    el.textContent = `S${i + 1}: --`;
+    el.className = 'sec-pill';
+  }
+}
+
+function recordSector(idx, dur) {
+  const el = $('sec' + idx);
+  el.textContent = `S${idx + 1}: ${dur.toFixed(2)}s`;
+  if (bestSec[idx] === null || dur < bestSec[idx]) {
+    bestSec[idx] = dur;
+    el.className = 'sec-pill sec-purple';
+  } else if (prevSec[idx] !== null && dur < prevSec[idx]) {
+    el.className = 'sec-pill sec-green';
+  } else {
+    el.className = 'sec-pill sec-yellow';
+  }
+  prevSec[idx] = dur;
+}
+
 function resetSim() {
   buildTrack();
   loadSavedGhost();
   const p0 = trackPts[0], p1 = trackPts[1], vNom = clamp(+$('vbatNom').value || 8.4, 3.7, 16.8);
-  robot = { x: p0.x, y: p0.y, th: Math.atan2(p1.y - p0.y, p1.x - p0.x), wL: 0, wR: 0, integral: 0, lastError: 0, lastDir: 1, vbat: vNom, vNom };
+  const startTh = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+  robot = { x: p0.x, y: p0.y, th: startTh, wL: 0, wR: 0, integral: 0, lastError: 0, lastDir: 1, vbat: vNom, vNom };
+  rival = { x: p0.x, y: p0.y, th: startTh, wL: 0, wR: 0, integral: 0, lastError: 0, lastDir: 1, out: false };
   simTime = 0; lapStart = 0; laps = 0; passedStart = false; isDrifting = false;
   history = []; trail = []; skidMarks = []; csvLog = []; curLapTrace = [];
   pidTerms = { p: 0, i: 0, d: 0 };
   stats = { ticks: 0, lost: 0, sat: 0, slip: 0, dErrSum: 0, absErrSum: 0 };
+  resetSectors(true);
   $('st').textContent = 'LISTO'; $('st').className = '';
   $('driftPill').classList.remove('show');
   $('lapCur').textContent = '0.00s';
@@ -949,6 +1055,46 @@ function resetSim() {
   updatePidBars(0, 0, 0);
   syncRunButton();
   readQTR(); updateDiagnostics(); updateGuidedCriteria();
+}
+
+function readRivalQTR(rv) {
+  const n = 7, pitchPx = 8 * SCALE, distPx = 85 * SCALE;
+  const nx = -Math.sin(rv.th), ny = Math.cos(rv.th), fx = rv.x + Math.cos(rv.th)*distPx, fy = rv.y + Math.sin(rv.th)*distPx;
+  let weighted = 0, sum = 0;
+  for (let i = 0; i < n; i++) {
+    const off = (i - (n - 1)/2)*pitchPx;
+    const val = sampleLine(fx + nx*off, fy + ny*off);
+    weighted += val * ((i/(n - 1))*2 - 1); sum += val;
+  }
+  if (sum < 0.25) return { error: (Math.abs(rv.lastError) > 0.05 ? Math.sign(rv.lastError) : rv.lastDir) * 1.15 };
+  const err = clamp(weighted / sum, -1.5, 1.5);
+  if (Math.abs(err) > 0.05) rv.lastDir = Math.sign(err);
+  return { error: err };
+}
+
+function stepRival(dt) {
+  if (!rivalEnabled || !rival || rival.out) return;
+  const mode = $('rivalType').value;
+  const rpmMax = +$('rpmMax').value || 1500, wMax = (rpmMax*2*Math.PI)/60;
+  const tau = 0.035, wheelR = 16 * SCALE, trackW = 95 * SCALE, grip = 0.92;
+  const basePwm = +$('basePwm').value || 145;
+  const q = readRivalQTR(rival);
+  const deriv = (q.error - rival.lastError) / Math.max(dt, 1e-4);
+  rival.integral = clamp(rival.integral + q.error * dt, -0.5, 0.5);
+  rival.lastError = q.error;
+  let u = 0, dyn = basePwm;
+  if (mode === 'p_only') { u = 230 * q.error; }
+  else if (mode === 'pd_classic') { u = 260 * q.error + 28 * deriv; }
+  else { u = 310 * q.error + 0.4 * rival.integral + 38 * deriv; dyn = clamp(Math.max(basePwm, 195) - Math.abs(q.error) * 95, 95, 255); }
+  const pwmL = clamp(dyn - u, -160, 255), pwmR = clamp(dyn + u, -160, 255);
+  rival.wL += ((pwmL/255)*wMax - rival.wL)*(1 - Math.exp(-dt/tau));
+  rival.wR += ((pwmR/255)*wMax - rival.wR)*(1 - Math.exp(-dt/tau));
+  const vL = rival.wL*wheelR*grip, vR = rival.wR*wheelR*grip, v = (vL + vR)*0.5;
+  const omega = (vR - vL)/trackW;
+  rival.th += omega * dt;
+  rival.x += Math.cos(rival.th)*v*dt;
+  rival.y += Math.sin(rival.th)*v*dt;
+  if (rival.x < -40 || rival.x > LOG_W + 40 || rival.y < -40 || rival.y > LOG_H + 40) rival.out = true;
 }
 
 function readQTR() {
@@ -1057,12 +1203,31 @@ function stepPhysics(dt) {
   }
 
   const lapT = simTime - lapStart;
+  const maxRefSpd = Math.max(0.8, (wMaxBase * ((+$('wheelR').value || 16) / 1000)) * 0.85);
   if (stats.ticks % 2 === 0) curLapTrace.push({ t: lapT, x: robot.x, y: robot.y, th: robot.th });
-  trail.push({ x: robot.x, y: robot.y }); if (trail.length > 260) trail.shift();
+  trail.push({ x: robot.x, y: robot.y, vNorm: clamp(vMs / maxRefSpd, 0, 1), errNorm: clamp(Math.abs(qtr.error), 0, 1) });
+  if (trail.length > 340) trail.shift();
+
+  // Detección de sectores F1 (S1 -> S2 -> S3 -> Meta)
+  if (sectorIdx === 0) {
+    const g1 = trackPts[sectorGates[1]];
+    if (g1 && Math.hypot(robot.x - g1.x, robot.y - g1.y) < 42) {
+      recordSector(0, simTime - secStart);
+      secStart = simTime; sectorIdx = 1;
+    }
+  } else if (sectorIdx === 1) {
+    const g2 = trackPts[sectorGates[2]];
+    if (g2 && Math.hypot(robot.x - g2.x, robot.y - g2.y) < 42) {
+      recordSector(1, simTime - secStart);
+      secStart = simTime; sectorIdx = 2;
+    }
+  }
 
   const dStart = Math.hypot(robot.x - trackPts[0].x, robot.y - trackPts[0].y);
   if (dStart > 95) passedStart = true;
   if (passedStart && dStart < 38 && lapT > 1.5) {
+    if (sectorIdx === 2) recordSector(2, simTime - secStart);
+    secStart = simTime; sectorIdx = 0;
     laps++;
     if (bestLap === null || lapT < bestLap) {
       bestLap = lapT;
@@ -1073,6 +1238,8 @@ function stepPhysics(dt) {
     lapStart = simTime; passedStart = false;
     checkActiveLevel();
   }
+
+  stepRival(dt);
 
   // Cálculo de Δt en vivo contra el Ghost (buscando punto más cercano del Ghost en el tramo)
   if (ghostEnabled && bestLapTrace.length > 5 && stats.ticks % 6 === 0) {
@@ -1145,9 +1312,35 @@ function draw() {
     ctx.restore();
   }
 
-  if (trail.length > 1) { ctx.strokeStyle = 'rgba(239,68,68,0.65)'; ctx.lineWidth = 3; ctx.beginPath(); trail.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }
+  // Mapa de calor sobre la trayectoria (Velocidad / Error |e| / Simple)
+  if (trail.length > 1) {
+    const tMode = $('trailMode').value;
+    ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    if (tMode === 'flat') {
+      ctx.strokeStyle = 'rgba(239,68,68,0.65)';
+      ctx.beginPath(); trail.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
+    } else {
+      for (let i = 1; i < trail.length; i++) {
+        const a = trail[i - 1], b = trail[i];
+        const hue = tMode === 'vel' ? Math.round(b.vNorm * 125) : Math.round((1 - b.errNorm) * 125);
+        ctx.strokeStyle = `hsla(${hue}, 92%, 52%, 0.78)`;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    }
+  }
 
-  // Punto de largada/llegada
+  // Marcadores de sectores S2 y S3 sobre la pista
+  [1, 2].forEach(s => {
+    const gp = trackPts[sectorGates[s]];
+    if (!gp) return;
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(gp.x, gp.y, 8, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('S' + (s + 1), gp.x, gp.y + 0.5);
+  });
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  // Punto de largada/llegada (S1)
   ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(trackPts[0].x, trackPts[0].y, 9, 0, Math.PI*2); ctx.fill();
 
   const bodyLenPx = Math.max(36, (+$('bodyLen').value || 165)*SCALE), bodyWidPx = Math.max(24, (+$('bodyWid').value || 110)*SCALE);
@@ -1161,6 +1354,30 @@ function draw() {
     ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#86efac'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(-bodyLenPx*0.35, -bodyWidPx*0.5, bodyLenPx, bodyWidPx, 6); ctx.fill(); ctx.stroke();
     ctx.restore();
+  }
+
+  // Robot Rival (Modo 2 Robots en simultáneo)
+  if (rivalEnabled && rival && !rival.out) {
+    ctx.save(); ctx.translate(rival.x, rival.y); ctx.rotate(rival.th);
+    ctx.globalAlpha = 0.84;
+    ctx.fillStyle = '#9333ea'; ctx.strokeStyle = '#f3e8ff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-bodyLenPx*0.35, -bodyWidPx*0.5, bodyLenPx, bodyWidPx, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1e1b4b'; ctx.fillRect(-10, -trackW*0.5 - 4, 20, 8); ctx.fillRect(-10, trackW*0.5 - 4, 20, 8);
+    ctx.restore();
+    ctx.fillStyle = '#e9d5ff'; ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.fillText('RIVAL', rival.x - 15, rival.y - bodyWidPx*0.65);
+  }
+
+  // Vista previa al dibujar pista con el mouse
+  if (drawMode) {
+    if (rawDrawPts.length > 1) {
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath(); rawDrawPts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(15,23,42,0.86)'; ctx.fillRect(18, 14, 495, 28);
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5; ctx.strokeRect(18, 14, 495, 28);
+    ctx.fillStyle = '#fde68a'; ctx.font = 'bold 12px system-ui, sans-serif';
+    ctx.fillText('✏️ MODO DIBUJO: Arrastrá con el mouse para trazar tu pista cerrada (soltá para guardar)', 28, 32);
   }
 
   // Robot principal
@@ -1201,10 +1418,11 @@ function draw() {
 function getPreset() {
   const ids = ['trackType','qtrCount','lineMm','qtrPitch','qtrNoise','qtrDist','rpmMax','tauMs','wheelR','bodyLen','bodyWid','trackW','basePwm','vbatNom','vbatDrop','grip','motorBias','deadSensor','trackGap','inertiaMode','slKp','slKi','slKd','codeBox'];
   const fields = {}; ids.forEach(id => fields[id] = $(id).value);
-  return { version: 5, timestamp: new Date().toISOString(), fields };
+  return { version: 6, timestamp: new Date().toISOString(), fields, customTrackPts: customTrackPts.length ? customTrackPts : undefined };
 }
 function applyPreset(raw) {
   const obj = raw && raw.fields ? raw.fields : raw;
+  if (raw && Array.isArray(raw.customTrackPts) && raw.customTrackPts.length >= 20) customTrackPts = raw.customTrackPts;
   Object.keys(obj).forEach(k => { if ($(k)) $(k).value = obj[k]; });
   $('vKp').textContent = $('slKp').value; $('vKi').textContent = $('slKi').value; $('vKd').textContent = $('slKd').value;
   running = false;
@@ -1283,6 +1501,58 @@ void updatePID(float error, float dt) {
 };
 
 $('btnGhost').onclick = () => { ghostEnabled = !ghostEnabled; syncGhostButton(); };
+$('btnDrawTrack').onclick = () => {
+  drawMode = !drawMode;
+  isDrawing = false; rawDrawPts = [];
+  if (drawMode) { running = false; syncRunButton(); }
+  $('btnDrawTrack').classList.toggle('draw-on', drawMode);
+  trackCanvas.classList.toggle('drawing', drawMode);
+};
+$('btnRival').onclick = () => {
+  rivalEnabled = !rivalEnabled;
+  $('btnRival').classList.toggle('rival-on', rivalEnabled);
+  $('rivalSelWrap').style.display = rivalEnabled ? 'inline-flex' : 'none';
+  resetSim();
+};
+$('rivalType').onchange = () => { if (rivalEnabled) resetSim(); };
+
+function canvasPointFromEvent(e) {
+  const rect = trackCanvas.getBoundingClientRect();
+  const aspect = LOG_W / LOG_H, boxAspect = rect.width / rect.height;
+  let drawW = rect.width, drawH = rect.height, offX = 0, offY = 0;
+  if (boxAspect > aspect) { drawW = rect.height * aspect; offX = (rect.width - drawW) * 0.5; }
+  else { drawH = rect.width / aspect; offY = (rect.height - drawH) * 0.5; }
+  return {
+    x: clamp(((e.clientX - rect.left - offX) / drawW) * LOG_W, 35, LOG_W - 35),
+    y: clamp(((e.clientY - rect.top - offY) / drawH) * LOG_H, 35, LOG_H - 35)
+  };
+}
+
+trackCanvas.addEventListener('pointerdown', (e) => {
+  if (!drawMode) return;
+  isDrawing = true;
+  rawDrawPts = [canvasPointFromEvent(e)];
+  trackCanvas.setPointerCapture?.(e.pointerId);
+});
+trackCanvas.addEventListener('pointermove', (e) => {
+  if (!drawMode || !isDrawing) return;
+  const pt = canvasPointFromEvent(e);
+  const last = rawDrawPts[rawDrawPts.length - 1];
+  if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 14) rawDrawPts.push(pt);
+});
+trackCanvas.addEventListener('pointerup', () => {
+  if (!drawMode || !isDrawing) return;
+  isDrawing = false;
+  if (rawDrawPts.length >= 10) {
+    customTrackPts = smoothClosedPath(rawDrawPts, 380);
+    $('trackType').value = 'custom';
+    drawMode = false;
+    $('btnDrawTrack').classList.remove('draw-on');
+    trackCanvas.classList.remove('drawing');
+    rawDrawPts = [];
+    resetSim();
+  }
+});
 $('btnClearGhost').onclick = () => {
   localStorage.removeItem(ghostKey());
   bestLap = null; bestLapTrace = [];
